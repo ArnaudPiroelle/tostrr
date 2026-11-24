@@ -405,10 +405,10 @@
     <string name="ship_departed">départ</string>
     <string name="ship_called">escale passée</string>
     <string name="ship_at_sea">En mer actuellement</string>
-    <string name="ship_route_share">%1$s du trajet</string>
+    <string name="ship_leg_share">%1$s de l\'étape</string>
     <string name="ship_in_port_now">à quai</string>
     <string name="ship_expected">prévue le %1$s</string>
-    <string name="ship_progress">Progression</string>
+    <string name="ship_progress">Progression totale</string>
     <string name="ship_draught">Tirant d\'eau</string>
     <string name="ship_draught_value">%1$s m</string>
     <string name="ship_vin_block">Lot de VIN</string>

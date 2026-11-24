@@ -24,7 +24,7 @@ internal fun ShipTimeline(timeline: List<TimelineEntry>, ship: Ship, color: Colo
             when (entry) {
                 is TimelineEntry.AtSea -> ShipTimelineRow(
                     title = stringResource(R.string.ship_at_sea),
-                    trailing = entry.progress?.let { stringResource(R.string.ship_route_share, NumberFormat.getPercentInstance().format(it)) },
+                    trailing = entry.progress?.let { stringResource(R.string.ship_leg_share, NumberFormat.getPercentInstance().format(it)) },
                     dot = TimelineDot.CURRENT,
                     color = color,
                     lineAbove = above,

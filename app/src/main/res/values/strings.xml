@@ -403,10 +403,10 @@
     <string name="ship_departed">departed</string>
     <string name="ship_called">called</string>
     <string name="ship_at_sea">At sea now</string>
-    <string name="ship_route_share">%1$s of the route</string>
+    <string name="ship_leg_share">%1$s of the leg</string>
     <string name="ship_in_port_now">in port now</string>
     <string name="ship_expected">expected %1$s</string>
-    <string name="ship_progress">Progress</string>
+    <string name="ship_progress">Total progress</string>
     <string name="ship_draught">Draught</string>
     <string name="ship_draught_value">%1$s m</string>
     <string name="ship_vin_block">VIN block</string>

@@ -39,7 +39,6 @@ class ShipScreenTest {
         done = false,
         operator = "Hyundai Glovis",
         atBerth = atBerth,
-        progress = 0.19,
         draughtMeters = 10.0,
     )
 
@@ -72,7 +71,8 @@ class ShipScreenTest {
         compose.onNodeWithText("En mer").assertExists()
         compose.onNodeWithText("En mer actuellement").performScrollTo().assertIsDisplayed()
         // The percent sign follows a narrow no-break space in French.
-        compose.onNodeWithText("du trajet", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("de l'étape", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Progression totale").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("10,0 m").performScrollTo().assertIsDisplayed()
     }
 

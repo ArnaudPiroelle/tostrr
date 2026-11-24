@@ -55,6 +55,6 @@ internal fun ShipSheet(state: State, voyage: Voyage, color: Color) {
         Spacer(Modifier.height(16.dp))
         ShipTimeline(state.timeline, voyage.ship, color)
         Spacer(Modifier.height(16.dp))
-        ShipStats(voyage.ship, state.vinBlock)
+        ShipStats(voyage.ship, state.progress, state.vinBlock)
     }
 }

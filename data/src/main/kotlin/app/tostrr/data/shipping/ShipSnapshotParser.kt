@@ -44,7 +44,6 @@ internal object ShipSnapshotParser {
             operator = o.string("line")?.takeIf { it.isNotBlank() },
             // "park" in port, "sail" at sea.
             atBerth = o.string("mode") == "park",
-            progress = o.double("prog")?.coerceIn(0.0, 1.0),
             // "2026-11-12 16:00" when the site knows the hour.
             etaTime = o.string("eta")?.drop(10)?.trim()?.takeIf { it.isNotEmpty() }?.let { runCatching { LocalTime.parse(it) }.getOrNull() },
             draughtMeters = o.double("draught"),

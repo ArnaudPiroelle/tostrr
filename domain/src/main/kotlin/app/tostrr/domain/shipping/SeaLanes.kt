@@ -151,6 +151,9 @@ object SeaLanes {
         return names.map(nodes::getValue)
     }
 
+    /** The length of the lane from one known port to another, in radians. */
+    internal fun length(from: String, to: String): Double = lane(listOf(from, to)).zipWithNext(::arc).sum()
+
     /** Dijkstra over [lanes], weighted by great-circle distance; a straight line when no lane links them. */
     private fun shortest(from: String, to: String): List<String> {
         val distance = mutableMapOf(from to 0.0)
@@ -173,7 +176,8 @@ object SeaLanes {
         return generateSequence(to) { previous[it] }.toList().reversed()
     }
 
-    private fun arc(a: GeoPosition, b: GeoPosition): Double {
+    /** The great-circle distance between two points, in radians. */
+    internal fun arc(a: GeoPosition, b: GeoPosition): Double {
         val lat1 = Math.toRadians(a.lat)
         val lat2 = Math.toRadians(b.lat)
         val dLon = Math.toRadians(b.lon - a.lon)
