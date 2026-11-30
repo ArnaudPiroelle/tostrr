@@ -8,9 +8,11 @@ import app.tostrr.domain.auth.TeslaAccount
 import app.tostrr.domain.auth.usecase.LoadTeslaAccountUseCase
 import app.tostrr.domain.auth.usecase.LogoutUseCase
 import app.tostrr.domain.auth.usecase.ObserveTeslaAccountUseCase
+import app.tostrr.domain.notification.LiveUpdateMode
 import app.tostrr.domain.notification.NotificationKind
 import app.tostrr.domain.notification.NotificationSettings
 import app.tostrr.domain.notification.usecase.ObserveNotificationSettingsUseCase
+import app.tostrr.domain.notification.usecase.SetLiveUpdateModeUseCase
 import app.tostrr.domain.notification.usecase.SetNotificationEnabledUseCase
 import app.tostrr.domain.sync.SyncInterval
 import app.tostrr.domain.sync.SyncSettings
@@ -50,6 +52,7 @@ class SettingsViewModel(
     private val setAutoSyncUseCase: SetAutoSyncUseCase,
     private val setSyncIntervalUseCase: SetSyncIntervalUseCase,
     private val setNotificationEnabledUseCase: SetNotificationEnabledUseCase,
+    private val setLiveUpdateModeUseCase: SetLiveUpdateModeUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val checkForUpdateNowUseCase: CheckForUpdateNowUseCase,
 ) : BaseViewModel<Action, State, SideEffect>() {
@@ -88,6 +91,7 @@ class SettingsViewModel(
             is Action.OnAutoSyncChanged -> setAutoSyncUseCase(action.enabled)
             is Action.OnIntervalSelected -> setSyncIntervalUseCase(action.interval)
             is Action.OnNotificationChanged -> setNotificationEnabledUseCase(action.kind, action.enabled)
+            is Action.OnLiveUpdateModeSelected -> setLiveUpdateModeUseCase(action.mode)
             Action.OnLogout -> logoutUseCase()
             Action.OnCheckForUpdate -> checkForUpdate()
         }
@@ -122,6 +126,7 @@ class SettingsViewModel(
         data class OnAutoSyncChanged(val enabled: Boolean) : Action()
         data class OnIntervalSelected(val interval: SyncInterval) : Action()
         data class OnNotificationChanged(val kind: NotificationKind, val enabled: Boolean) : Action()
+        data class OnLiveUpdateModeSelected(val mode: LiveUpdateMode) : Action()
         data object OnLogout : Action()
         data object OnCheckForUpdate : Action()
     }

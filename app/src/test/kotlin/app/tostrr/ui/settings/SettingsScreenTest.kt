@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.tostrr.domain.appearance.ThemeMode
 import app.tostrr.domain.auth.TeslaAccount
+import app.tostrr.domain.notification.LiveUpdateMode
 import app.tostrr.domain.notification.NotificationKind
 import app.tostrr.domain.notification.NotificationSettings
 import app.tostrr.domain.sync.SyncInterval
@@ -126,6 +127,31 @@ class SettingsScreenTest {
         compose.onNode(digest).assertIsOff()
         compose.onNodeWithText("Rappels de livraison").assertIsOn()
         assertEquals(NotificationSettings(setOf(NotificationKind.DIGEST)), graph.notificationSettings.settings.value)
+    }
+
+    @Test fun `the live progress follows the whole order until another mode is picked`() {
+        show()
+        val mode = hasText("Progression suivie")
+        compose.onNode(hasScrollAction()).performScrollToNode(mode)
+        compose.onNodeWithText("Commande complète").assertIsDisplayed()
+
+        compose.onNode(mode).performClick()
+        compose.onNodeWithText("Automatique").performClick()
+
+        compose.onNodeWithText("Automatique").assertIsDisplayed()
+        assertEquals(LiveUpdateMode.AUTO, graph.notificationSettings.settings.value.liveUpdateMode)
+    }
+
+    @Test fun `with the live progress off its mode can't be changed`() {
+        show()
+        val live = hasText("Suivi en direct")
+        compose.onNode(hasScrollAction()).performScrollToNode(live)
+
+        compose.onNode(live).performClick()
+        compose.onNodeWithText("Progression suivie").performClick()
+
+        compose.onNodeWithText("Automatique").assertDoesNotExist()
+        assertEquals(NotificationSettings(setOf(NotificationKind.LIVE_UPDATE)), graph.notificationSettings.settings.value)
     }
 
     @Test fun `logging out asks first`() {

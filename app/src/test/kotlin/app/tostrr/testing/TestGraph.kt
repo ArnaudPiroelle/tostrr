@@ -31,6 +31,7 @@ import app.tostrr.domain.layout.usecase.ResetDetailLayoutUseCase
 import app.tostrr.domain.layout.usecase.ToggleDetailBlockExpandedUseCase
 import app.tostrr.domain.layout.usecase.ToggleDetailBlockUseCase
 import app.tostrr.domain.notification.usecase.ObserveNotificationSettingsUseCase
+import app.tostrr.domain.notification.usecase.SetLiveUpdateModeUseCase
 import app.tostrr.domain.notification.usecase.SetNotificationEnabledUseCase
 import app.tostrr.domain.order.usecase.ExportOrderUseCase
 import app.tostrr.domain.order.usecase.ObserveOptionCodesUseCase
@@ -170,6 +171,7 @@ class TestGraph(
         SetAutoSyncUseCase(syncSettings, startBackgroundSync),
         SetSyncIntervalUseCase(syncSettings, startBackgroundSync),
         SetNotificationEnabledUseCase(notificationSettings),
+        SetLiveUpdateModeUseCase(notificationSettings),
         logout,
         CheckForUpdateNowUseCase(updates),
     )

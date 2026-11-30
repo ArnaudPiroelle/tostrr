@@ -8,6 +8,7 @@ import app.tostrr.domain.shipping.ShipSnapshot
 import app.tostrr.domain.shipping.ShipVoyages
 import app.tostrr.domain.shipping.TimelineEntry
 import app.tostrr.domain.shipping.Voyage
+import app.tostrr.domain.shipping.VoyageProgress
 import app.tostrr.domain.shipping.VoyageTimeline
 import app.tostrr.domain.shipping.usecase.ObserveShipSnapshotUseCase
 import app.tostrr.ui.architecture.BaseState
@@ -58,6 +59,7 @@ class ShipViewModel(
             voyage = candidate,
             lane = if (withLane) GlobeLane.of(candidate) else null,
             timeline = VoyageTimeline.of(candidate.ship),
+            progress = VoyageProgress.of(candidate.ship),
             candidateIndex = index,
             candidates = voyage.candidates.size,
             vinBlock = voyage.vinBlock,
@@ -73,6 +75,8 @@ class ShipViewModel(
         /** The [voyage]'s lane on the globe, once built. */
         val lane: GlobeLane? = null,
         val timeline: List<TimelineEntry> = emptyList(),
+        /** The share of its whole route the ship has sailed (0 to 1), when known. */
+        val progress: Double? = null,
         /** Its place among the ships that may carry the car, which gives its colour as in the order detail. */
         val candidateIndex: Int = 0,
         val candidates: Int = 0,

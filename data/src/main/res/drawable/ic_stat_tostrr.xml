@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's logo (the dot over the T) in one colour, for the status bar: the system keeps only its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <group android:translateX="-18" android:translateY="-18">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M54,30m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M24,52h60v8h-60z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M50,60h8v28h-8z" />
+    </group>
+</vector>

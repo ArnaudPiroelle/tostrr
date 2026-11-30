@@ -6,6 +6,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.util.DebugLogger
 import app.tostrr.di.AppModule
+import app.tostrr.liveupdate.LiveUpdateRefresher
 import app.tostrr.shortcut.OrderShortcuts
 import app.tostrr.domain.sync.usecase.StartBackgroundSyncUseCase
 import app.tostrr.widget.WidgetRefresher
@@ -27,6 +28,7 @@ class TostrrApp : Application(), SingletonImageLoader.Factory {
         }
         get<WidgetRefresher>().start()
         get<OrderShortcuts>().start()
+        get<LiveUpdateRefresher>().start()
         get<StartBackgroundSyncUseCase>()()
     }
 

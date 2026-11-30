@@ -22,7 +22,7 @@ enum class PortStatus {
 sealed interface TimelineEntry {
     data class Port(val name: String, val status: PortStatus) : TimelineEntry
 
-    /** At sea, with the share of its route sailed (0 to 1) when the site gives it. */
+    /** At sea, with the share of the leg between them sailed (0 to 1) when known. */
     data class AtSea(val progress: Double?) : TimelineEntry
 }
 
@@ -35,7 +35,7 @@ object VoyageTimeline {
         val next = ship.route.indexOfFirst { it.equals(ship.nextPort, ignoreCase = true) }
         if (next < 0) {
             if (ship.route.size < 2) return ship.route.map { TimelineEntry.Port(it, PortStatus.LATER) }
-            val atSea = if (ship.atBerth) emptyList() else listOf(TimelineEntry.AtSea(ship.progress))
+            val atSea = if (ship.atBerth) emptyList() else listOf(TimelineEntry.AtSea(VoyageProgress.leg(ship)))
             return listOf(TimelineEntry.Port(ship.route.first(), PortStatus.DEPARTED)) + atSea +
                 ship.route.drop(1).map { TimelineEntry.Port(it, PortStatus.LATER) }
         }
@@ -44,7 +44,7 @@ object VoyageTimeline {
                 index < next -> listOf(TimelineEntry.Port(name, if (index == 0) PortStatus.DEPARTED else PortStatus.PASSED))
                 index > next -> listOf(TimelineEntry.Port(name, PortStatus.LATER))
                 ship.atBerth -> listOf(TimelineEntry.Port(name, PortStatus.BERTHED))
-                else -> listOf(TimelineEntry.AtSea(ship.progress), TimelineEntry.Port(name, PortStatus.NEXT))
+                else -> listOf(TimelineEntry.AtSea(VoyageProgress.leg(ship)), TimelineEntry.Port(name, PortStatus.NEXT))
             }
         }
     }

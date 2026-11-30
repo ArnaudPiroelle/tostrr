@@ -4,6 +4,7 @@ import app.tostrr.domain.shipping.GeoPosition
 import app.tostrr.domain.shipping.Ship
 import app.tostrr.domain.shipping.ShipSnapshot
 import app.tostrr.domain.shipping.TimelineEntry
+import app.tostrr.domain.shipping.VoyageProgress
 import app.tostrr.testing.MainDispatcherRule
 import app.tostrr.testing.TestGraph
 import app.tostrr.testing.order
@@ -20,7 +21,7 @@ class ShipViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private fun ship(name: String, done: Boolean = false) = Ship(
-        name, listOf("NANGANG", "SINGAPORE", "ZEEBRUGGE"), "ZEEBRUGGE", null, GeoPosition(-30.0, 37.0), 240.0, listOf("052"), done, progress = 0.4,
+        name, listOf("NANGANG", "SINGAPORE", "ZEEBRUGGE"), "ZEEBRUGGE", null, GeoPosition(-30.0, 37.0), 240.0, listOf("052"), done,
     )
 
     private val graph = TestGraph().apply {
@@ -35,7 +36,8 @@ class ShipViewModelTest {
         assertEquals(1, state.candidateIndex)
         assertEquals(2, state.candidates)
         assertEquals("052", state.vinBlock)
-        assertEquals(TimelineEntry.AtSea(0.4), state.timeline[2])
+        assertEquals(0.5, state.progress!!, 0.1)
+        assertEquals(TimelineEntry.AtSea(VoyageProgress.leg(ship("CMA CGM MONACO"))), state.timeline[2])
         // The lane is left to the flow, off the main thread.
         assertNull(state.lane)
     }

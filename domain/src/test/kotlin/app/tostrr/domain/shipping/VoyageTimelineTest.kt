@@ -16,17 +16,16 @@ class VoyageTimelineTest {
         route = listOf("NANGANG", "SINGAPORE", "MAURITIUS", "ZEEBRUGGE"),
         nextPort = nextPort,
         eta = null,
-        position = null,
+        position = GeoPosition(-10.5, 75.2),
         headingDeg = null,
         vinBlocks = emptyList(),
         done = false,
         atBerth = atBerth,
-        progress = 0.19,
     )
 
     @Test fun `a sailing ship is at sea before its next port`() {
         assertEquals(
-            listOf(Port("NANGANG", DEPARTED), Port("SINGAPORE", PASSED), AtSea(0.19), Port("MAURITIUS", NEXT), Port("ZEEBRUGGE", LATER)),
+            listOf(Port("NANGANG", DEPARTED), Port("SINGAPORE", PASSED), AtSea(VoyageProgress.leg(ship("Mauritius"))), Port("MAURITIUS", NEXT), Port("ZEEBRUGGE", LATER)),
             VoyageTimeline.of(ship("Mauritius")),
         )
     }
@@ -40,7 +39,7 @@ class VoyageTimelineTest {
 
     @Test fun `without a known next port, only the first one is left`() {
         assertEquals(
-            listOf(Port("NANGANG", DEPARTED), AtSea(0.19), Port("SINGAPORE", LATER), Port("MAURITIUS", LATER), Port("ZEEBRUGGE", LATER)),
+            listOf(Port("NANGANG", DEPARTED), AtSea(null), Port("SINGAPORE", LATER), Port("MAURITIUS", LATER), Port("ZEEBRUGGE", LATER)),
             VoyageTimeline.of(ship(null)),
         )
     }

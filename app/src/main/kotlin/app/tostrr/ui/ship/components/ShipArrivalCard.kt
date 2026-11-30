@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tostrr.R
 import app.tostrr.domain.shipping.Ship
-import app.tostrr.ui.common.portDisplayName
+import app.tostrr.domain.shipping.portDisplayName
 import app.tostrr.ui.theme.TostrrColors
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit

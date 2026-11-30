@@ -75,4 +75,22 @@ class ShipVoyagesTest {
         assertFalse(ShipVoyages.tracks("XP7YGCEK1TB052692"))
         assertFalse(ShipVoyages.tracks(null))
     }
+
+    @Test fun `the ship has arrived once in port at the end of its route, or unloaded`() {
+        val vin = "LRW3E7EU8VC052692"
+        fun at(nextPort: String, atBerth: Boolean) = ShipSnapshot(0L, listOf(ship("GLOVIS LIGHTHOUSE", listOf("052")).copy(nextPort = nextPort, atBerth = atBerth)))
+        assertTrue(ShipVoyages.arrived(order(vin), at("ZEEBRUGGE", atBerth = true)))
+        assertFalse(ShipVoyages.arrived(order(vin), at("ZEEBRUGGE", atBerth = false)))
+        assertFalse(ShipVoyages.arrived(order(vin), at("MAURITIUS", atBerth = true)))
+        assertTrue(ShipVoyages.arrived(order(vin), ShipSnapshot(0L, listOf(ship("GLOVIS NOVA", listOf("052"), done = true)))))
+    }
+
+    @Test fun `no arrival while the ship sails, without a ship, or once delivered`() {
+        assertFalse(ShipVoyages.arrived(order("LRW3E7EU8VC052692"), snapshot))
+        assertFalse(ShipVoyages.arrived(order("LRW3E7EU8VC099692"), snapshot))
+        assertFalse(ShipVoyages.arrived(order(null), snapshot))
+        assertFalse(ShipVoyages.arrived(order("LRW3E7EU8VC052692"), null))
+        val unloaded = ShipSnapshot(0L, listOf(ship("GLOVIS NOVA", listOf("052"), done = true)))
+        assertFalse(ShipVoyages.arrived(order("LRW3E7EU8VC052692", inAccountSince = LocalDate.of(2026, 12, 20)), unloaded))
+    }
 }

@@ -15,6 +15,9 @@ import app.tostrr.domain.order.OptionRepository
 import app.tostrr.domain.order.Order
 import app.tostrr.domain.order.OrderStep
 import app.tostrr.domain.order.StepKind
+import app.tostrr.domain.shipping.Ship
+import app.tostrr.domain.shipping.ShipVoyage
+import app.tostrr.domain.shipping.Voyage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -194,6 +197,44 @@ class OrderNotifierTest {
         notifier.notifyReminder(o, noon)
         settings.save(NotificationSettings())
         notifier.notifyReminder(o, noon + TimeUnit.HOURS.toMillis(1))
+        assertTrue(posted.isEmpty())
+    }
+
+    private fun voyage(vararg berths: Pair<String, String?>) = ShipVoyage(
+        berths.map { (name, port) ->
+            val ship = Ship(
+                name = name, route = listOf("NANGANG", "SINGAPORE", "PORT KEMBLA"), nextPort = port ?: "PORT KEMBLA", eta = null,
+                position = null, headingDeg = null, vinBlocks = listOf("052"), done = false, atBerth = port != null,
+            )
+            Voyage(ship, emptyList(), emptyList())
+        },
+        "052",
+        0L,
+    )
+
+    @Test fun `a ship in port is told once per port, with its names worded`() {
+        notifier.notifyShipsInPort(order(), voyage("GLOVIS LIGHTHOUSE" to "SINGAPORE"))
+        notifier.notifyShipsInPort(order(), voyage("GLOVIS LIGHTHOUSE" to "SINGAPORE"))
+        OrderNotifier(context, FakeOptions(), settings).notifyShipsInPort(order(), voyage("GLOVIS LIGHTHOUSE" to null))
+        notifier.notifyShipsInPort(order(), voyage("GLOVIS LIGHTHOUSE" to "PORT KEMBLA"))
+
+        assertEquals(setOf("Glovis Lighthouse is in port at Singapore", "Glovis Lighthouse is in port at Port Kembla"), titles.toSet())
+        assertEquals(2, posted.size)
+        assertEquals("Your Tesla should be on board.", posted.first().text())
+    }
+
+    @Test fun `among several candidate ships, the one in port may carry the car`() {
+        notifier.notifyShipsInPort(order(), voyage("GLOVIS LIGHTHOUSE" to "SINGAPORE", "CMA CGM MONACO" to null))
+
+        assertEquals(listOf("Glovis Lighthouse is in port at Singapore"), titles)
+        assertEquals("Your Tesla may be on board: several ships carry its VIN block.", posted.single().text())
+    }
+
+    @Test fun `ship calls turned off count as told`() {
+        settings.save(NotificationSettings(setOf(NotificationKind.SHIPPING)))
+        notifier.notifyShipsInPort(order(), voyage("GLOVIS LIGHTHOUSE" to "SINGAPORE"))
+        settings.save(NotificationSettings())
+        notifier.notifyShipsInPort(order(), voyage("GLOVIS LIGHTHOUSE" to "SINGAPORE"))
         assertTrue(posted.isEmpty())
     }
 }

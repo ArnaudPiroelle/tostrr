@@ -39,7 +39,9 @@ class DeliveryCenters(centers: List<DeliveryCenter>) {
  * Google Maps link for a delivery centre: searching its name and address lands on the place itself, with its
  * opening hours and reviews, rather than on a bare pin. Without a known centre, the name alone is searched.
  */
-fun googleMapsUrl(name: String, center: DeliveryCenter?): String {
-    val query = if (center == null) name else "${center.name}, ${center.address}"
-    return "https://www.google.com/maps/search/?api=1&query=" + URLEncoder.encode(query, "UTF-8")
-}
+fun googleMapsUrl(name: String, center: DeliveryCenter?): String =
+    "https://www.google.com/maps/search/?api=1&query=" + URLEncoder.encode(placeQuery(name, center), "UTF-8")
+
+/** The centre's name and address, for a calendar event's location or a map search; its name alone when unknown. */
+fun placeQuery(name: String, center: DeliveryCenter?): String =
+    if (center == null) name else "${center.name}, ${center.address}"

@@ -3,6 +3,8 @@ package app.tostrr.ui.common
 import androidx.compose.ui.graphics.Color
 import app.tostrr.domain.shipping.ShipVoyage
 import app.tostrr.domain.shipping.Voyage
+import app.tostrr.domain.shipping.portDisplayName
+import app.tostrr.domain.shipping.shipDisplayName
 import kotlin.math.sqrt
 
 /** A port of call on the globe; [passed] once the ship has left it. */

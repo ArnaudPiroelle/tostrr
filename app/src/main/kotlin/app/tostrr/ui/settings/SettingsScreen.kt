@@ -79,6 +79,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenUpdate: () -> Unit = {}, viewModel:
                 NotificationsSection(
                     state.notifications,
                     onChange = { kind, enabled -> viewModel.handle(Action.OnNotificationChanged(kind, enabled)) },
+                    onLiveUpdateModeChange = { viewModel.handle(Action.OnLiveUpdateModeSelected(it)) },
                 )
             }
             item {

@@ -14,8 +14,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tostrr.R
 import app.tostrr.domain.shipping.Ship
-import app.tostrr.ui.common.portDisplayName
-import app.tostrr.ui.common.shipDisplayName
+import app.tostrr.domain.shipping.portDisplayName
+import app.tostrr.domain.shipping.shipDisplayName
 import app.tostrr.ui.theme.TostrrColors
 
 /** Whether the ship sails or lies in port, its name, line and route. */

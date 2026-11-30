@@ -1,6 +1,8 @@
 package app.tostrr.ui.detail
 
 import android.content.ClipboardManager
+import android.content.Intent
+import android.provider.CalendarContract
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -34,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class DetailScreenTest {
@@ -56,6 +59,29 @@ class DetailScreenTest {
         // In the header, and in the top bar that fades in on scroll.
         compose.onAllNodesWithText("Commande #RN1").assertCountEquals(2)
         compose.onNodeWithText("Tesla Paris-Ouest").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun `the appointment can be added to the calendar, at the centre`() {
+        val at = 1_796_385_600_000L
+        graph.orders.orders.value = listOf(order("RN1", appointment = "04/12/2026 10:00").copy(appointmentAtEpochMs = at))
+        show()
+
+        compose.onNodeWithText("Ajouter à l'agenda").performScrollTo().performClick()
+
+        val opened = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(Intent.ACTION_INSERT, opened.action)
+        assertEquals(CalendarContract.Events.CONTENT_URI, opened.data)
+        assertEquals("Livraison de la Tesla Model 3", opened.getStringExtra(CalendarContract.Events.TITLE))
+        assertEquals("Tesla Paris-Ouest, 1 rue de Paris", opened.getStringExtra(CalendarContract.Events.EVENT_LOCATION))
+        assertEquals("04/12/2026 10:00\nCommande RN1", opened.getStringExtra(CalendarContract.Events.DESCRIPTION))
+        assertEquals(at, opened.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0))
+        assertEquals(at + 3_600_000, opened.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, 0))
+    }
+
+    @Test fun `no calendar link before Tesla confirms an appointment`() {
+        show()
+
+        compose.onNodeWithText("Ajouter à l'agenda").assertDoesNotExist()
     }
 
     @Test fun `a collapsed section hides its content and is remembered`() {

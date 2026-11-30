@@ -80,4 +80,18 @@ class OrderTest {
         assertEquals("Already worded", humanizeCode("Already worded"))
         assertEquals("CARD PAYMENT", humanizeCode("CARD PAYMENT"))
     }
+
+    @Test fun `an appointment with its instant goes in the calendar for an hour`() {
+        val at = millis("2026-12-04T10:00:00+01:00[Europe/Paris]")
+        assertEquals(
+            AppointmentEvent.Timed(at, millis("2026-12-04T11:00:00+01:00[Europe/Paris]")),
+            order(appointment = "04/12/2026 10:00", appointmentAt = at).appointmentEvent(paris),
+        )
+    }
+
+    @Test fun `an appointment known only by its text takes the whole day, or stays out of the calendar`() {
+        assertEquals(AppointmentEvent.AllDay(LocalDate.of(2026, 12, 4)), order(appointment = "04/12/2026 10:00").appointmentEvent(paris))
+        assertNull(order(appointment = "Friday 4 December at 10:00").appointmentEvent(paris))
+        assertNull(order().appointmentEvent(paris))
+    }
 }
