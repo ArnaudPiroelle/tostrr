@@ -1,5 +1,6 @@
 package app.tostrr.ui.settings
 
+import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -32,6 +33,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class SettingsScreenTest {
@@ -152,6 +155,29 @@ class SettingsScreenTest {
 
         compose.onNodeWithText("Automatique").assertDoesNotExist()
         assertEquals(NotificationSettings(setOf(NotificationKind.LIVE_UPDATE)), graph.notificationSettings.settings.value)
+    }
+
+    @Test fun `live updates turned off on the phone get a button to the system setting`() {
+        graph.liveUpdates.promotionAllowed.value = false
+        graph.liveUpdates.systemAllows = false
+        show()
+        val allow = hasText("Autoriser")
+        compose.onNode(hasScrollAction()).performScrollToNode(allow)
+
+        compose.onNode(allow).performClick()
+
+        val opened = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened.action)
+        assertEquals("app.tostrr", opened.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+    }
+
+    @Test fun `no button while live updates are allowed, or the live progress is off`() {
+        show()
+        compose.onNodeWithText("Autoriser").assertDoesNotExist()
+
+        graph.liveUpdates.promotionAllowed.value = false
+        graph.notificationSettings.save(NotificationSettings(setOf(NotificationKind.LIVE_UPDATE)))
+        compose.onNodeWithText("Autoriser").assertDoesNotExist()
     }
 
     @Test fun `logging out asks first`() {

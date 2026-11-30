@@ -19,6 +19,9 @@ import app.tostrr.domain.notification.LiveUpdate
 import app.tostrr.domain.notification.LiveUpdatePublisher
 import app.tostrr.domain.shipping.portDisplayName
 import app.tostrr.domain.shipping.shipDisplayName
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.koin.core.annotation.Single
 import java.time.format.DateTimeFormatter
 import java.util.Date
@@ -33,7 +36,16 @@ import kotlin.math.roundToInt
 @Single
 class LiveUpdateNotifier(private val context: Context) : LiveUpdatePublisher {
 
+    private val _promotionAllowed = MutableStateFlow(canPromote())
+    override val promotionAllowed: StateFlow<Boolean> = _promotionAllowed.asStateFlow()
+
+    /** The last updates posted, to post again once promotion is allowed. */
+    private var published: List<LiveUpdate> = emptyList()
+
+    @Synchronized
     override fun publish(updates: List<LiveUpdate>) {
+        published = updates
+        _promotionAllowed.value = canPromote()
         val manager = NotificationManagerCompat.from(context)
         val shown = updates.map { id(it.reference) }.toSet()
         runCatching {
@@ -43,6 +55,17 @@ class LiveUpdateNotifier(private val context: Context) : LiveUpdatePublisher {
         ensureChannel()
         updates.forEach { runCatching { manager.notify(id(it.reference), build(it)) } }
     }
+
+    @Synchronized
+    override fun recheckPromotion() {
+        val was = _promotionAllowed.value
+        _promotionAllowed.value = canPromote()
+        if (!was && _promotionAllowed.value) publish(published)
+    }
+
+    /** Before Android 16 there is nothing to allow: the notification is a plain ongoing one. */
+    private fun canPromote(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || NotificationManagerCompat.from(context).canPostPromotedNotifications()
 
     private fun build(update: LiveUpdate) = NotificationCompat.Builder(context, CHANNEL_ID)
         .apply {

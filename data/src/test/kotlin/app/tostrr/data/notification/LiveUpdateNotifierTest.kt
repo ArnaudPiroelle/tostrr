@@ -90,4 +90,9 @@ class LiveUpdateNotifierTest {
         notifier.publish(emptyList())
         assertTrue(manager.activeNotifications.isEmpty())
     }
+
+    @Test fun `before Android 16 there is nothing to allow`() {
+        notifier.recheckPromotion()
+        assertTrue(notifier.promotionAllowed.value)
+    }
 }

@@ -11,7 +11,9 @@ import app.tostrr.domain.auth.usecase.ObserveTeslaAccountUseCase
 import app.tostrr.domain.notification.LiveUpdateMode
 import app.tostrr.domain.notification.NotificationKind
 import app.tostrr.domain.notification.NotificationSettings
+import app.tostrr.domain.notification.usecase.ObserveLiveUpdatePromotionUseCase
 import app.tostrr.domain.notification.usecase.ObserveNotificationSettingsUseCase
+import app.tostrr.domain.notification.usecase.RecheckLiveUpdatePromotionUseCase
 import app.tostrr.domain.notification.usecase.SetLiveUpdateModeUseCase
 import app.tostrr.domain.notification.usecase.SetNotificationEnabledUseCase
 import app.tostrr.domain.sync.SyncInterval
@@ -47,6 +49,7 @@ class SettingsViewModel(
     observeNotificationSettingsUseCase: ObserveNotificationSettingsUseCase,
     observeTeslaAccountUseCase: ObserveTeslaAccountUseCase,
     observeAvailableUpdateUseCase: ObserveAvailableUpdateUseCase,
+    observeLiveUpdatePromotionUseCase: ObserveLiveUpdatePromotionUseCase,
     loadTeslaAccountUseCase: LoadTeslaAccountUseCase,
     private val setThemeModeUseCase: SetThemeModeUseCase,
     private val setAutoSyncUseCase: SetAutoSyncUseCase,
@@ -55,6 +58,7 @@ class SettingsViewModel(
     private val setLiveUpdateModeUseCase: SetLiveUpdateModeUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val checkForUpdateNowUseCase: CheckForUpdateNowUseCase,
+    private val recheckLiveUpdatePromotionUseCase: RecheckLiveUpdatePromotionUseCase,
 ) : BaseViewModel<Action, State, SideEffect>() {
 
     /** The check asked for from this screen: whether one is running, and what the last one found. */
@@ -70,7 +74,10 @@ class SettingsViewModel(
             ::State,
         ),
         manualCheck,
-    ) { state, check -> state.copy(checkingUpdate = check.running, updateCheck = check.result) }
+        observeLiveUpdatePromotionUseCase(),
+    ) { state, check, promotion ->
+        state.copy(checkingUpdate = check.running, updateCheck = check.result, liveUpdatePromotionAllowed = promotion)
+    }
         // The profile is fetched once the screen watches it; it lands through the account flow.
         .onStart { viewModelScope.launch { loadTeslaAccountUseCase() } }
         .stateIn(
@@ -82,6 +89,7 @@ class SettingsViewModel(
                 observeNotificationSettingsUseCase().value,
                 observeTeslaAccountUseCase().value,
                 observeAvailableUpdateUseCase().value,
+                liveUpdatePromotionAllowed = observeLiveUpdatePromotionUseCase().value,
             ),
         )
 
@@ -94,6 +102,8 @@ class SettingsViewModel(
             is Action.OnLiveUpdateModeSelected -> setLiveUpdateModeUseCase(action.mode)
             Action.OnLogout -> logoutUseCase()
             Action.OnCheckForUpdate -> checkForUpdate()
+            Action.OnResumed -> recheckLiveUpdatePromotionUseCase()
+            Action.OnAllowLiveUpdates -> dispatchSideEffect(SideEffect.OpenLiveUpdateSettings)
         }
     }
 
@@ -119,6 +129,8 @@ class SettingsViewModel(
         val checkingUpdate: Boolean = false,
         /** What the last check asked for from this screen found; null until there was one. */
         val updateCheck: UpdateCheck? = null,
+        /** Android lets the live progress be promoted to a Live Update; false where the user, or the phone, turned it off. */
+        val liveUpdatePromotionAllowed: Boolean = true,
     ) : BaseState
 
     sealed class Action : BaseAction {
@@ -129,10 +141,17 @@ class SettingsViewModel(
         data class OnLiveUpdateModeSelected(val mode: LiveUpdateMode) : Action()
         data object OnLogout : Action()
         data object OnCheckForUpdate : Action()
+
+        /** The screen is shown again, maybe back from the system settings. */
+        data object OnResumed : Action()
+        data object OnAllowLiveUpdates : Action()
     }
 
     sealed class SideEffect : BaseSideEffect {
         /** A check found a newer release. */
         data object OpenUpdate : SideEffect()
+
+        /** The system setting that lets the live progress be promoted. */
+        data object OpenLiveUpdateSettings : SideEffect()
     }
 }

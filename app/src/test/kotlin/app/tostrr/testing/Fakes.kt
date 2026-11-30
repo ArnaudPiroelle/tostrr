@@ -18,7 +18,10 @@ import app.tostrr.domain.vin.VinCodeRepository
 import app.tostrr.domain.vin.VinCodeTable
 import app.tostrr.domain.layout.BlockLayout
 import app.tostrr.domain.layout.DetailLayoutRepository
+import app.tostrr.domain.notification.LiveUpdate
+import app.tostrr.domain.notification.LiveUpdatePublisher
 import app.tostrr.domain.notification.NotificationSettings
+import app.tostrr.domain.onboarding.OnboardingRepository
 import app.tostrr.domain.notification.NotificationSettingsRepository
 import app.tostrr.domain.order.Change
 import app.tostrr.domain.order.OptionInfo
@@ -145,6 +148,32 @@ class FakeNotificationSettingsRepository(initial: NotificationSettings = Notific
 
     override fun save(settings: NotificationSettings) {
         this.settings.value = settings
+    }
+}
+
+class FakeLiveUpdatePublisher : LiveUpdatePublisher {
+    override val promotionAllowed = MutableStateFlow(true)
+
+    /** What [recheckPromotion] reads, as the system setting would give it. */
+    var systemAllows = true
+    val published = mutableListOf<List<LiveUpdate>>()
+    var rechecks = 0
+
+    override fun publish(updates: List<LiveUpdate>) {
+        published += updates
+    }
+
+    override fun recheckPromotion() {
+        rechecks++
+        promotionAllowed.value = systemAllows
+    }
+}
+
+class FakeOnboardingRepository(initial: Boolean = false) : OnboardingRepository {
+    override val done = MutableStateFlow(initial)
+
+    override fun markDone() {
+        done.value = true
     }
 }
 

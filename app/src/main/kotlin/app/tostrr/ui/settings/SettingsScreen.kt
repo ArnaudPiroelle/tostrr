@@ -18,11 +18,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.tostrr.R
 import app.tostrr.ui.architecture.OnSideEffect
+import app.tostrr.ui.common.openLiveUpdateSettings
 import app.tostrr.ui.architecture.watchAsState
 import app.tostrr.ui.settings.SettingsViewModel.Action
 import app.tostrr.ui.settings.SettingsViewModel.SideEffect
@@ -39,10 +42,18 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onOpenUpdate: () -> Unit = {}, viewModel: SettingsViewModel = koinViewModel()) {
     val state by viewModel.watchAsState()
+    val context = LocalContext.current
+
+    // Back from the system settings, the Live Updates may have been allowed.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.handle(Action.OnResumed)
+        onPauseOrDispose {}
+    }
 
     OnSideEffect(viewModel) { effect ->
         when (effect) {
             SideEffect.OpenUpdate -> onOpenUpdate()
+            SideEffect.OpenLiveUpdateSettings -> openLiveUpdateSettings(context)
         }
     }
 
@@ -80,6 +91,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenUpdate: () -> Unit = {}, viewModel:
                     state.notifications,
                     onChange = { kind, enabled -> viewModel.handle(Action.OnNotificationChanged(kind, enabled)) },
                     onLiveUpdateModeChange = { viewModel.handle(Action.OnLiveUpdateModeSelected(it)) },
+                    liveUpdatePromotionAllowed = state.liveUpdatePromotionAllowed,
+                    onAllowLiveUpdates = { viewModel.handle(Action.OnAllowLiveUpdates) },
                 )
             }
             item {
