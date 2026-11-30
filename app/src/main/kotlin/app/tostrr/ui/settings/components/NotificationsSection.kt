@@ -15,6 +15,8 @@ internal fun NotificationsSection(
     notifications: NotificationSettings,
     onChange: (NotificationKind, Boolean) -> Unit,
     onLiveUpdateModeChange: (LiveUpdateMode) -> Unit,
+    liveUpdatePromotionAllowed: Boolean = true,
+    onAllowLiveUpdates: () -> Unit = {},
 ) {
     SettingsSection(stringResource(R.string.settings_notifications_section)) {
         NotificationKind.entries.forEachIndexed { index, kind ->
@@ -26,6 +28,7 @@ internal fun NotificationsSection(
                 onCheckedChange = { onChange(kind, it) },
             )
             if (kind == NotificationKind.LIVE_UPDATE) {
+                if (notifications.isEnabled(kind) && !liveUpdatePromotionAllowed) LiveUpdateBlockedRow(onAllowLiveUpdates)
                 HorizontalDivider(color = TostrrColors.Border)
                 // Always shown, so the screen doesn't change shape; only usable while the live update is on.
                 val labels = LiveUpdateMode.entries.associateWith { stringResource(it.labelRes) }

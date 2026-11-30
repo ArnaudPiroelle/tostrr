@@ -62,4 +62,14 @@ class MainViewModelTest {
 
         assertEquals(ThemeMode.DARK, viewModel.state.value.themeMode)
     }
+
+    @Test fun `follows whether the onboarding was gone through`() = runTest {
+        val viewModel = graph.mainViewModel()
+        watch(viewModel)
+        assertFalse(viewModel.state.value.onboardingDone)
+
+        graph.onboarding.markDone()
+
+        assertTrue(viewModel.state.value.onboardingDone)
+    }
 }

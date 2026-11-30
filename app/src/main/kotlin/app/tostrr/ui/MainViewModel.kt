@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.tostrr.domain.appearance.ThemeMode
 import app.tostrr.domain.appearance.usecase.ObserveThemeModeUseCase
 import app.tostrr.domain.auth.usecase.ObserveLoggedInUseCase
+import app.tostrr.domain.onboarding.usecase.ObserveOnboardingDoneUseCase
 import app.tostrr.domain.order.Order
 import app.tostrr.domain.order.usecase.ObserveOrdersUseCase
 import app.tostrr.domain.update.AppUpdate
@@ -22,13 +23,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 
-/** What the activity needs to pick the screens: the session, which orders a deep link can open, the theme and any update. */
+/**
+ * What the activity needs to pick the screens: the session, whether the onboarding was gone through, which orders a deep
+ * link can open, the theme and any update.
+ */
 @KoinViewModel
 class MainViewModel(
     observeLoggedInUseCase: ObserveLoggedInUseCase,
     observeOrdersUseCase: ObserveOrdersUseCase,
     observeThemeModeUseCase: ObserveThemeModeUseCase,
     observeUpdateToOfferUseCase: ObserveUpdateToOfferUseCase,
+    observeOnboardingDoneUseCase: ObserveOnboardingDoneUseCase,
     checkForUpdateUseCase: CheckForUpdateUseCase,
 ) : BaseViewModel<NoAction, State, NoSideEffect>() {
 
@@ -38,6 +43,7 @@ class MainViewModel(
         observeOrdersUseCase(),
         observeThemeModeUseCase(),
         observeUpdateToOfferUseCase(),
+        observeOnboardingDoneUseCase(),
         ::toState,
     )
         // A new release is looked for whenever the app comes to the foreground; it lands through the update flow.
@@ -50,13 +56,14 @@ class MainViewModel(
                 observeOrdersUseCase().value,
                 observeThemeModeUseCase().value,
                 observeUpdateToOfferUseCase().value,
+                observeOnboardingDoneUseCase().value,
             ),
         )
 
     override suspend fun onHandle(action: NoAction) = Unit
 
-    private fun toState(loggedIn: Boolean, orders: List<Order>, themeMode: ThemeMode, update: AppUpdate?) =
-        State(loggedIn, orders.map { it.reference }.toSet(), themeMode, update?.version)
+    private fun toState(loggedIn: Boolean, orders: List<Order>, themeMode: ThemeMode, update: AppUpdate?, onboardingDone: Boolean) =
+        State(loggedIn, orders.map { it.reference }.toSet(), themeMode, update?.version, onboardingDone)
 
     data class State(
         /** Logging in or out flips it; the activity then swaps the whole back stack. */
@@ -65,5 +72,7 @@ class MainViewModel(
         val themeMode: ThemeMode = ThemeMode.SYSTEM,
         /** The version to bring up on its own, if a newer one is published and wasn't skipped. */
         val availableUpdate: String? = null,
+        /** The onboarding was gone through; until then it comes right after the login, before the orders. */
+        val onboardingDone: Boolean = false,
     ) : BaseState
 }

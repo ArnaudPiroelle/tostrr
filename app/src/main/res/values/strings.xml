@@ -337,6 +337,8 @@
     <string name="settings_live_update_mode_transport">Sea transport</string>
     <string name="settings_live_update_mode_delivery_week">Delivery week</string>
     <string name="settings_live_update_mode_auto">Automatic</string>
+    <string name="settings_live_update_blocked">Turned off for Tostrr on this phone: not shown in the status bar or on the lock screen.</string>
+    <string name="settings_live_update_allow">Allow</string>
     <string name="settings_notifications_alerts">Order changes</string>
     <string name="settings_notifications_alerts_summary">Appointment, VIN, plate, expected dates and final payment.</string>
     <string name="settings_notifications_reminders">Delivery reminders</string>
@@ -423,4 +425,24 @@
     <string name="ship_draught">Draught</string>
     <string name="ship_draught_value">%1$s m</string>
     <string name="ship_vin_block">VIN block</string>
+
+    <!-- Onboarding, shown once after the login -->
+    <string name="onboarding_step">Step %1$d of %2$d</string>
+    <string name="onboarding_later">Later</string>
+    <string name="onboarding_notifications_title">Never miss a step</string>
+    <string name="onboarding_notifications_text">Tostrr tells you as soon as your order moves on: a VIN, an appointment, the ship in port, the days before the delivery.</string>
+    <string name="onboarding_notifications_button">Turn on notifications</string>
+    <string name="onboarding_live_title">Follow it at a glance</string>
+    <string name="onboarding_live_text">Your order\'s progress in the status bar and on the lock screen, and on some phones around the camera. Your phone asks you to allow it for Tostrr.</string>
+    <string name="onboarding_live_button">Allow Live Updates</string>
+    <string name="onboarding_mock_header">Tostrr · now</string>
+    <string name="onboarding_mock_appointment_title">Your delivery appointment is confirmed</string>
+    <string name="onboarding_mock_appointment_text">Fri 4 Dec, 10:00 · Delivery centre</string>
+    <string name="onboarding_mock_ship_title">Glovis Lighthouse is in port at Zeebrugge</string>
+    <string name="onboarding_mock_ship_text">Your Tesla should be on board.</string>
+    <string name="onboarding_mock_vin_title">Your Tesla now has a VIN</string>
+    <string name="onboarding_mock_vin_text">LRW3E7EK1TC000123</string>
+    <string name="onboarding_mock_live_chip">3/6</string>
+    <string name="onboarding_mock_live_title">Next step: Documents sent</string>
+    <string name="onboarding_mock_live_text">Model Y · Order RN123456789</string>
 </resources>

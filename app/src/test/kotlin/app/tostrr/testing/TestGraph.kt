@@ -30,9 +30,13 @@ import app.tostrr.domain.layout.usecase.ObserveDetailLayoutUseCase
 import app.tostrr.domain.layout.usecase.ResetDetailLayoutUseCase
 import app.tostrr.domain.layout.usecase.ToggleDetailBlockExpandedUseCase
 import app.tostrr.domain.layout.usecase.ToggleDetailBlockUseCase
+import app.tostrr.domain.notification.usecase.ObserveLiveUpdatePromotionUseCase
 import app.tostrr.domain.notification.usecase.ObserveNotificationSettingsUseCase
+import app.tostrr.domain.notification.usecase.RecheckLiveUpdatePromotionUseCase
 import app.tostrr.domain.notification.usecase.SetLiveUpdateModeUseCase
 import app.tostrr.domain.notification.usecase.SetNotificationEnabledUseCase
+import app.tostrr.domain.onboarding.usecase.CompleteOnboardingUseCase
+import app.tostrr.domain.onboarding.usecase.ObserveOnboardingDoneUseCase
 import app.tostrr.domain.order.usecase.ExportOrderUseCase
 import app.tostrr.domain.order.usecase.ObserveOptionCodesUseCase
 import app.tostrr.domain.order.usecase.ObserveOrderHistoryUseCase
@@ -51,6 +55,7 @@ import app.tostrr.domain.update.usecase.ObserveAvailableUpdateUseCase
 import app.tostrr.domain.update.usecase.ObserveUpdateToOfferUseCase
 import app.tostrr.domain.update.usecase.SkipUpdateUseCase
 import app.tostrr.ui.MainViewModel
+import app.tostrr.ui.onboarding.OnboardingViewModel
 import app.tostrr.ui.checklist.ChecklistViewModel
 import app.tostrr.ui.detail.DetailViewModel
 import app.tostrr.ui.login.LoginViewModel
@@ -77,6 +82,8 @@ class TestGraph(
     val syncSettings = FakeSyncSettingsRepository()
     val appearance = FakeAppearanceRepository()
     val notificationSettings = FakeNotificationSettingsRepository()
+    val liveUpdates = FakeLiveUpdatePublisher()
+    val onboarding = FakeOnboardingRepository()
     val account = FakeAccountRepository()
     val updates = FakeUpdateRepository()
     val orders = FakeOrderRepository()
@@ -97,7 +104,14 @@ class TestGraph(
         ObserveOrdersUseCase(orders),
         ObserveThemeModeUseCase(appearance),
         ObserveUpdateToOfferUseCase(updates),
+        ObserveOnboardingDoneUseCase(onboarding),
         CheckForUpdateUseCase(updates),
+    )
+
+    fun onboardingViewModel() = OnboardingViewModel(
+        ObserveLiveUpdatePromotionUseCase(liveUpdates),
+        RecheckLiveUpdatePromotionUseCase(liveUpdates),
+        CompleteOnboardingUseCase(onboarding),
     )
 
     fun updateViewModel() = UpdateViewModel(
@@ -166,6 +180,7 @@ class TestGraph(
         ObserveNotificationSettingsUseCase(notificationSettings),
         ObserveTeslaAccountUseCase(account),
         ObserveAvailableUpdateUseCase(updates),
+        ObserveLiveUpdatePromotionUseCase(liveUpdates),
         LoadTeslaAccountUseCase(auth, account),
         SetThemeModeUseCase(appearance),
         SetAutoSyncUseCase(syncSettings, startBackgroundSync),
@@ -174,5 +189,6 @@ class TestGraph(
         SetLiveUpdateModeUseCase(notificationSettings),
         logout,
         CheckForUpdateNowUseCase(updates),
+        RecheckLiveUpdatePromotionUseCase(liveUpdates),
     )
 }

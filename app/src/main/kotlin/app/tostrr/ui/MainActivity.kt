@@ -1,17 +1,12 @@
 package app.tostrr.ui
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +23,7 @@ import app.tostrr.ui.checklist.ChecklistScreen
 import app.tostrr.ui.detail.DetailScreen
 import app.tostrr.ui.login.LoginScreen
 import app.tostrr.ui.navigation.Screen
+import app.tostrr.ui.onboarding.OnboardingScreen
 import app.tostrr.ui.navigation.Transitions
 import app.tostrr.ui.orders.OrdersScreen
 import app.tostrr.ui.settings.SettingsScreen
@@ -61,35 +57,39 @@ class MainActivity : ComponentActivity() {
 
             TostrrTheme(darkTheme = dark) {
                 val loggedIn = state.loggedIn
-                val backStack = rememberNavBackStack(if (loggedIn) Screen.Orders else Screen.Login)
+                // Logged in, the onboarding comes first, once; logged out, the login.
+                val home = when {
+                    !loggedIn -> Screen.Login
+                    !state.onboardingDone -> Screen.Onboarding
+                    else -> Screen.Orders
+                }
+                val backStack = rememberNavBackStack(home)
 
                 // The ship screen's globe is dark in both themes: light status bar icons over it.
                 val darkStatusBar = dark || backStack.lastOrNull() is Screen.Ship
                 LaunchedEffect(dark, darkStatusBar) { applySystemBars(dark, darkStatusBar) }
 
-                LaunchedEffect(pendingOrderRef, loggedIn, state.orderReferences) {
+                LaunchedEffect(pendingOrderRef, home, state.orderReferences) {
                     val ref = pendingOrderRef ?: return@LaunchedEffect
-                    if (!loggedIn || state.orderReferences.isEmpty()) return@LaunchedEffect
+                    // Kept until the orders are home: never on top of the login or the onboarding.
+                    if (home != Screen.Orders || state.orderReferences.isEmpty()) return@LaunchedEffect
                     val target = Screen.OrderDetail(ref)
                     if (ref in state.orderReferences && backStack.lastOrNull() != target) backStack.add(target)
                     pendingOrderRef = null
                 }
 
-                LaunchedEffect(pendingOrdersList, loggedIn) {
-                    if (!pendingOrdersList || !loggedIn) return@LaunchedEffect
+                LaunchedEffect(pendingOrdersList, home) {
+                    if (!pendingOrdersList || home != Screen.Orders) return@LaunchedEffect
                     while (backStack.size > 1 && backStack.last() != Screen.Orders) backStack.removeAt(backStack.lastIndex)
                     pendingOrdersList = false
                 }
 
-                LaunchedEffect(loggedIn) {
-                    if (loggedIn) {
-                        // A redirect delivered again once logged in has nothing left to do.
-                        pendingRedirect = null
-                        requestNotificationPermission()
-                        requestBatteryOptimizationExemption()
-                    }
-                    // Logging in or out replaces the whole stack, so back never returns to the other side.
-                    val home = if (loggedIn) Screen.Orders else Screen.Login
+                LaunchedEffect(home) {
+                    // A redirect delivered again once logged in has nothing left to do.
+                    if (loggedIn) pendingRedirect = null
+                    // The notifications are asked for by the onboarding; the battery, once it is over.
+                    if (home == Screen.Orders) requestBatteryOptimizationExemption()
+                    // Logging in or out, or ending the onboarding, replaces the whole stack: back never returns to them.
                     if (backStack.firstOrNull() != home) {
                         backStack.clear()
                         backStack.add(home)
@@ -122,6 +122,9 @@ class MainActivity : ComponentActivity() {
                     entryProvider = entryProvider {
                         entry<Screen.Login> {
                             LoginScreen(redirect = pendingRedirect, onRedirectHandled = { pendingRedirect = null })
+                        }
+                        entry<Screen.Onboarding> {
+                            OnboardingScreen()
                         }
                         entry<Screen.Orders> {
                             OrdersScreen(
@@ -168,16 +171,6 @@ class MainActivity : ComponentActivity() {
         if (data.scheme == "tesla" && data.host == "auth") pendingRedirect = data.toString()
         if (data.scheme == DEEP_LINK_SCHEME && data.host == "order") pendingOrderRef = data.pathSegments.firstOrNull()
         if (data.scheme == DEEP_LINK_SCHEME && data.host == "orders") pendingOrdersList = true
-    }
-
-    private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
-    /** Android 13+ needs a runtime grant; if refused, the system simply won't show the prompt again. */
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     /**

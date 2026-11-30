@@ -146,6 +146,30 @@ class SettingsViewModelTest {
         assertEquals(listOf(SideEffect.OpenUpdate), effects)
     }
 
+    @Test fun `live updates turned off on the phone are shown, and allowing them opens the system setting`() = runTest {
+        graph.liveUpdates.promotionAllowed.value = false
+        val viewModel = graph.settingsViewModel()
+        watch(viewModel)
+        val effects = sideEffects(viewModel)
+        assertFalse(viewModel.state.value.liveUpdatePromotionAllowed)
+
+        viewModel.handle(Action.OnAllowLiveUpdates)
+
+        assertEquals(listOf(SideEffect.OpenLiveUpdateSettings), effects)
+    }
+
+    @Test fun `coming back to the screen reads the system setting again`() = runTest {
+        graph.liveUpdates.promotionAllowed.value = false
+        val viewModel = graph.settingsViewModel()
+        watch(viewModel)
+
+        graph.liveUpdates.systemAllows = true
+        viewModel.handle(Action.OnResumed)
+
+        assertEquals(1, graph.liveUpdates.rechecks)
+        assertTrue(viewModel.state.value.liveUpdatePromotionAllowed)
+    }
+
     @Test fun `a check that fails says so and can be tried again`() = runTest {
         graph.updates.checkResult = UpdateCheck.FAILED
         val viewModel = graph.settingsViewModel()

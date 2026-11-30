@@ -337,6 +337,8 @@
     <string name="settings_live_update_mode_transport">Transport maritime</string>
     <string name="settings_live_update_mode_delivery_week">Semaine de livraison</string>
     <string name="settings_live_update_mode_auto">Automatique</string>
+    <string name="settings_live_update_blocked">Coupé pour Tostrr sur ce téléphone : rien dans la barre d\'état ni sur l\'écran verrouillé.</string>
+    <string name="settings_live_update_allow">Autoriser</string>
     <string name="settings_notifications_alerts">Changements de la commande</string>
     <string name="settings_notifications_alerts_summary">Rendez-vous, VIN, immatriculation, dates prévues et paiement final.</string>
     <string name="settings_notifications_reminders">Rappels de livraison</string>
@@ -425,4 +427,24 @@
     <string name="ship_draught">Tirant d\'eau</string>
     <string name="ship_draught_value">%1$s m</string>
     <string name="ship_vin_block">Lot de VIN</string>
+
+    <!-- Onboarding, montré une fois après la connexion -->
+    <string name="onboarding_step">Étape %1$d sur %2$d</string>
+    <string name="onboarding_later">Plus tard</string>
+    <string name="onboarding_notifications_title">Ne manquez aucune étape</string>
+    <string name="onboarding_notifications_text">Tostrr vous prévient dès que votre commande avance : un VIN, un rendez-vous, le bateau à quai, les jours avant la livraison.</string>
+    <string name="onboarding_notifications_button">Activer les notifications</string>
+    <string name="onboarding_live_title">Suivez-la d\'un coup d\'œil</string>
+    <string name="onboarding_live_text">La progression de votre commande dans la barre d\'état et sur l\'écran verrouillé, et sur certains téléphones autour de la caméra. Votre téléphone demande de l\'autoriser pour Tostrr.</string>
+    <string name="onboarding_live_button">Autoriser les Live Updates</string>
+    <string name="onboarding_mock_header">Tostrr · maintenant</string>
+    <string name="onboarding_mock_appointment_title">Votre rendez-vous de livraison est confirmé</string>
+    <string name="onboarding_mock_appointment_text">Ven. 4 déc., 10:00 · Centre de livraison</string>
+    <string name="onboarding_mock_ship_title">Glovis Lighthouse est à quai à Zeebrugge</string>
+    <string name="onboarding_mock_ship_text">Votre Tesla devrait être à bord.</string>
+    <string name="onboarding_mock_vin_title">Votre Tesla a maintenant un VIN</string>
+    <string name="onboarding_mock_vin_text">LRW3E7EK1TC000123</string>
+    <string name="onboarding_mock_live_chip">3/6</string>
+    <string name="onboarding_mock_live_title">Prochaine étape : Documents envoyés</string>
+    <string name="onboarding_mock_live_text">Model Y · Commande RN123456789</string>
 </resources>

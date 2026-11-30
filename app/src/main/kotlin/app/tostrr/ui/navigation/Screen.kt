@@ -9,6 +9,10 @@ sealed interface Screen : NavKey {
     @Serializable
     data object Login : Screen
 
+    /** Shown once, between the login and the orders: notifications, then Live Updates. */
+    @Serializable
+    data object Onboarding : Screen
+
     @Serializable
     data object Orders : Screen
 
