@@ -126,6 +126,9 @@
     <string name="detail_delivery_empty">No delivery information yet.</string>
     <string name="detail_delivery_center">Delivery centre</string>
     <string name="detail_delivery_center_maps">Open in Google Maps</string>
+    <string name="detail_delivery_add_to_calendar">Add to calendar</string>
+    <string name="detail_delivery_calendar_title">Tesla %1$s delivery</string>
+    <string name="detail_delivery_calendar_order">Order %1$s</string>
     <string name="detail_vehicle_empty">No vehicle information yet.</string>
     <string name="detail_vehicle_reserved_on">Reserved on</string>
     <string name="detail_vehicle_booked_on">Ordered on</string>
@@ -330,6 +333,8 @@
     <string name="settings_notifications_alerts_summary">Appointment, VIN, plate, expected dates and final payment.</string>
     <string name="settings_notifications_reminders">Delivery reminders</string>
     <string name="settings_notifications_reminders_summary">The days before your delivery appointment.</string>
+    <string name="settings_notifications_shipping">Ship tracking</string>
+    <string name="settings_notifications_shipping_summary">A ship that may carry your car is in port.</string>
     <string name="settings_notifications_minor">Minor updates</string>
     <string name="settings_notifications_minor_summary">Other changes in Tesla\'s data.</string>
     <string name="settings_notifications_digest">Daily summary</string>

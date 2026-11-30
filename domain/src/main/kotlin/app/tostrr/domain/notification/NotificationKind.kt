@@ -11,6 +11,9 @@ enum class NotificationKind {
     /** The days before the delivery appointment. */
     REMINDERS,
 
+    /** A ship that may carry the car calling at a port. */
+    SHIPPING,
+
     /** Changes in Tesla's data that nothing else reports. */
     MINOR_UPDATES,
 

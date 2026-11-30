@@ -2,6 +2,7 @@ package app.tostrr.domain.alert
 
 import app.tostrr.domain.order.Change
 import app.tostrr.domain.order.Order
+import app.tostrr.domain.shipping.ShipVoyage
 import java.util.concurrent.TimeUnit
 
 /**
@@ -53,6 +54,14 @@ sealed interface Alert {
     /** [days] before the appointment at [appointmentAt]; [tomorrow] when less than 24 h are left. */
     data class Reminder(val appointmentAt: Long, val days: Long, val tomorrow: Boolean, val finalPaymentDue: Boolean) : Alert {
         override val key get() = "reminder_${appointmentAt}_${if (tomorrow) "d1" else "d3"}"
+    }
+
+    /**
+     * A ship that may carry the car lies in [port] (both as the tracking site writes them, upper case); [uncertain]
+     * while other ships may carry it too. One per ship and port.
+     */
+    data class ShipInPort(val ship: String, val port: String, val uncertain: Boolean) : Alert {
+        override val key get() = "ship_${ship}_$port"
     }
 
     data class Digest(val changes: Int, val orders: Int) : Alert {
@@ -133,6 +142,18 @@ object OrderAlerts {
             tomorrow = left <= DAY,
             finalPaymentDue = !order.finalPaymentDone,
         )
+    }
+
+    /**
+     * The ships of [voyage] lying in port, the port they set out from left out: the car is loaded there, so there is no
+     * news in it. The site only says a ship is in port when its snapshot catches it there, so a short call can go unseen.
+     */
+    fun shipsInPort(voyage: ShipVoyage?): List<Alert.ShipInPort> {
+        voyage ?: return emptyList()
+        return voyage.candidates.map { it.ship }.mapNotNull { ship ->
+            val port = ship.nextPort?.takeIf { ship.atBerth && !it.equals(ship.route.firstOrNull(), ignoreCase = true) }
+            port?.let { Alert.ShipInPort(ship.name, it, voyage.uncertain) }
+        }
     }
 
     /** The changes recorded since [since]; null when there is nothing to say. */

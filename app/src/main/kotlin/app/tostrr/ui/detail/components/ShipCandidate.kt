@@ -22,8 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.tostrr.R
 import app.tostrr.domain.shipping.Voyage
-import app.tostrr.ui.common.portDisplayName
-import app.tostrr.ui.common.shipDisplayName
+import app.tostrr.domain.shipping.portDisplayName
+import app.tostrr.domain.shipping.shipDisplayName
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 

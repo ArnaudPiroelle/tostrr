@@ -4,6 +4,7 @@
     <string name="channel_progress">Order progress</string>
     <string name="channel_alerts">Order changes</string>
     <string name="channel_reminders">Delivery reminders</string>
+    <string name="channel_shipping">Ship tracking</string>
     <string name="channel_minor">Minor updates</string>
     <string name="channel_digest">Daily summary</string>
     <string name="channel_sync">Sync problems</string>
@@ -44,6 +45,9 @@
     <string name="notif_final_payment_text">Tesla has received the payment</string>
     <string name="notif_delivered">Your Tesla is delivered</string>
     <string name="notif_delivered_text">Enjoy the drive!</string>
+    <string name="notif_ship_in_port">%1$s is in port at %2$s</string>
+    <string name="notif_ship_in_port_text">Your Tesla should be on board.</string>
+    <string name="notif_ship_in_port_maybe">Your Tesla may be on board: several ships carry its VIN block.</string>
     <string name="notif_eta_set">Estimated arrival at the delivery centre</string>
     <string name="notif_eta_changed">Estimated arrival at the delivery centre changed</string>
     <string name="notif_registration_set">Expected registration date</string>

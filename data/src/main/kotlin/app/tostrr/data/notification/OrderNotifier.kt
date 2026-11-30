@@ -23,12 +23,16 @@ import app.tostrr.domain.order.Change
 import app.tostrr.domain.order.Order
 import app.tostrr.domain.order.OptionRepository
 import app.tostrr.domain.order.StepKind
+import app.tostrr.domain.shipping.ShipVoyage
+import app.tostrr.domain.shipping.portDisplayName
+import app.tostrr.domain.shipping.shipDisplayName
 import org.koin.core.annotation.Single
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 /**
- * Posts what a sync found out: steps done or undone, order changes, delivery reminders, the daily digest and sync problems.
+ * Posts what a sync found out: steps done or undone, order changes, ships in port, delivery reminders, the daily digest
+ * and sync problems.
  * A kind the user turned off in the settings is skipped, but still counts as told (reminders, digest) so turning it back
  * on doesn't bring back old news.
  */
@@ -88,6 +92,19 @@ class OrderNotifier(
         val (title, text) = words(alert)
         post(order, alert.key, title, text, channel = Channel.Reminders)
         prefs.edit().putStringSet(PREF_REMINDERS, sent + id).apply()
+    }
+
+    /** Once per ship and port, remembered like the reminders: a ship stays in port over several syncs. */
+    fun notifyShipsInPort(order: Order, voyage: ShipVoyage?) {
+        val alerts = OrderAlerts.shipsInPort(voyage)
+        if (alerts.isEmpty()) return
+        val sent = prefs.getStringSet(PREF_SHIP_CALLS, emptySet()).orEmpty()
+        val fresh = alerts.filter { order.reference + it.key !in sent }
+        fresh.forEach { alert ->
+            val (title, text) = words(alert)
+            post(order, alert.key, title, text, channel = Channel.Shipping)
+        }
+        if (fresh.isNotEmpty()) prefs.edit().putStringSet(PREF_SHIP_CALLS, sent + fresh.map { order.reference + it.key }).apply()
     }
 
     /** At most one per day, after 9:00, and never for the first run (nothing to compare with yet). */
@@ -187,6 +204,8 @@ class OrderNotifier(
             )
             title to string(R.string.notif_reminder_text, todo.joinToString(", "))
         }
+        is Alert.ShipInPort -> string(R.string.notif_ship_in_port, shipDisplayName(alert.ship), portDisplayName(alert.port)) to
+            string(if (alert.uncertain) R.string.notif_ship_in_port_maybe else R.string.notif_ship_in_port_text)
         is Alert.Digest -> string(
             R.string.notif_digest_title,
             plural(R.plurals.notif_digest_changes, alert.changes, alert.changes),
@@ -252,6 +271,7 @@ class OrderNotifier(
         Progress("order_progress", R.string.channel_progress, NotificationManager.IMPORTANCE_DEFAULT, NotificationKind.PROGRESS),
         Alerts("order_alerts", R.string.channel_alerts, NotificationManager.IMPORTANCE_DEFAULT, NotificationKind.ALERTS),
         Reminders("order_reminders", R.string.channel_reminders, NotificationManager.IMPORTANCE_DEFAULT, NotificationKind.REMINDERS),
+        Shipping("order_shipping", R.string.channel_shipping, NotificationManager.IMPORTANCE_DEFAULT, NotificationKind.SHIPPING),
         Minor("order_minor", R.string.channel_minor, NotificationManager.IMPORTANCE_LOW, NotificationKind.MINOR_UPDATES),
         Digest("order_digest", R.string.channel_digest, NotificationManager.IMPORTANCE_LOW, NotificationKind.DIGEST),
         Sync("order_sync", R.string.channel_sync, NotificationManager.IMPORTANCE_HIGH, NotificationKind.SYNC_PROBLEMS),
@@ -283,6 +303,7 @@ class OrderNotifier(
     private companion object {
         const val PREF_REMINDERS = "reminders_sent"
         const val PREF_DIGEST = "last_digest"
+        const val PREF_SHIP_CALLS = "ship_calls_sent"
         const val SYNC_ID = 0x5C01
         const val DIGEST_ID = 0x5C02
         const val REGRESSION_KEY = "regression"

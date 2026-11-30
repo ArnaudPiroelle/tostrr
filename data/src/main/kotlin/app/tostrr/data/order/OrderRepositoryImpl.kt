@@ -149,7 +149,11 @@ class OrderRepositoryImpl(
             notifier.notifyDigest(_history.value, now)
         }
         // Best effort and outside the lock: a slow or unreachable site must not delay or fail a sync.
-        if (current(started) && _orders.value.any { it.awaitingDelivery && ShipVoyages.tracks(it.vin) }) shipTracker.refresh(force = manual)
+        val shipped = _orders.value.filter { it.awaitingDelivery && ShipVoyages.tracks(it.vin) }
+        if (current(started) && shipped.isNotEmpty()) {
+            shipTracker.refresh(force = manual)
+            if (current(started)) shipped.forEach { notifier.notifyShipsInPort(it, ShipVoyages.of(it, shipTracker.snapshot.value)) }
+        }
     }
 
     /**

@@ -3,6 +3,9 @@ package app.tostrr.domain.alert
 import app.tostrr.domain.order.Change
 import app.tostrr.domain.order.LocalSignals
 import app.tostrr.domain.order.Order
+import app.tostrr.domain.shipping.Ship
+import app.tostrr.domain.shipping.ShipVoyage
+import app.tostrr.domain.shipping.Voyage
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -127,5 +130,29 @@ class DeliveryDayTest {
         assertEquals(Alert.MinorUpdate(fields = 1, paths = listOf("details.a"), more = 0), one)
         val many = OrderAlerts.minorUpdate((1..7).map { Change(0L, "p$it", null, "x") })!!
         assertEquals(Alert.MinorUpdate(fields = 7, paths = listOf("p1", "p2", "p3", "p4", "p5"), more = 2), many)
+    }
+
+    private fun ship(name: String, nextPort: String, atBerth: Boolean) = Ship(
+        name = name, route = listOf("NANGANG", "SINGAPORE", "ZEEBRUGGE"), nextPort = nextPort, eta = null,
+        position = null, headingDeg = null, vinBlocks = listOf("052"), done = false, atBerth = atBerth,
+    )
+
+    private fun voyage(vararg ships: Ship) = ShipVoyage(ships.map { Voyage(it, emptyList(), emptyList()) }, "052", 0L)
+
+    @Test fun `a ship in port is news, one per ship and port`() {
+        val alerts = OrderAlerts.shipsInPort(voyage(ship("GLOVIS SUN", "ZEEBRUGGE", atBerth = true)))
+        assertEquals(listOf(Alert.ShipInPort("GLOVIS SUN", "ZEEBRUGGE", uncertain = false)), alerts)
+        assertEquals("ship_GLOVIS SUN_ZEEBRUGGE", alerts.single().key)
+    }
+
+    @Test fun `a sailing ship, or one still at its loading port, is not`() {
+        assertEquals(emptyList<Alert>(), OrderAlerts.shipsInPort(voyage(ship("GLOVIS SUN", "ZEEBRUGGE", atBerth = false))))
+        assertEquals(emptyList<Alert>(), OrderAlerts.shipsInPort(voyage(ship("GLOVIS SUN", "NANGANG", atBerth = true))))
+        assertEquals(emptyList<Alert>(), OrderAlerts.shipsInPort(null))
+    }
+
+    @Test fun `with several candidates each one in port is told, as uncertain`() {
+        val alerts = OrderAlerts.shipsInPort(voyage(ship("GLOVIS SUN", "SINGAPORE", atBerth = true), ship("CMA CGM MONACO", "ZEEBRUGGE", atBerth = false)))
+        assertEquals(listOf(Alert.ShipInPort("GLOVIS SUN", "SINGAPORE", uncertain = true)), alerts)
     }
 }

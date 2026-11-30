@@ -1,8 +1,11 @@
 package app.tostrr.data.order
 
-import org.robolectric.Shadows.shadowOf
-import android.app.NotificationManager
+import android.Manifest
 import android.app.Notification
+import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
 import app.tostrr.data.api.TeslaApi
 import app.tostrr.data.auth.TeslaAuth
 import app.tostrr.data.auth.TokenStore
@@ -33,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
@@ -146,6 +150,27 @@ class OrderRepositoryImplTest {
 
         repository.refresh(manual = true)
         assertEquals(2, http.callsTo("/snapshots/index.json").size)
+    }
+
+    @Test fun `a sync tells when a ship that may carry the car is in port`() = runTest {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val launcher = ComponentName(context.packageName, "Launcher")
+        shadowOf(context.packageManager).apply {
+            addActivityIfNotPresent(launcher)
+            addIntentFilterForActivity(launcher, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+        }
+        orders("""{"referenceNumber":"RN1","modelCode":"my","orderStatus":"BOOKED","vin":"LRWYGCEK1TC052001"}""")
+        http.on("/snapshots/index.json", """{"snapshots":[{"id":"s1","snapshotAt":"2026-11-11T20:11:55.807Z"}]}""")
+        http.on(
+            "/snapshots/s1.json",
+            """{"id":"s1","snapshotAt":"2026-11-11T20:11:55.807Z","ships":[{"name":"GLOVIS LIGHTHOUSE","route":["NANGANG","SINGAPORE","ZEEBRUGGE"],"nextPort":"SINGAPORE","mode":"park","vins":["052"]}]}""",
+        )
+
+        repository().refresh()
+
+        val titles = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
+            .map { it.extras.getString(Notification.EXTRA_TITLE) }
+        assertTrue(titles.toString(), "Glovis Lighthouse is in port at Singapore" in titles)
     }
 
     @Test fun `a vin already there on the first sync is dated by that sync, once`() = runTest {

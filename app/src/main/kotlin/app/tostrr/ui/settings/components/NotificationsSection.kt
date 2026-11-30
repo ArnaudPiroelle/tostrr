@@ -30,6 +30,7 @@ private val NotificationKind.titleRes: Int
         NotificationKind.PROGRESS -> R.string.settings_notifications_progress
         NotificationKind.ALERTS -> R.string.settings_notifications_alerts
         NotificationKind.REMINDERS -> R.string.settings_notifications_reminders
+        NotificationKind.SHIPPING -> R.string.settings_notifications_shipping
         NotificationKind.MINOR_UPDATES -> R.string.settings_notifications_minor
         NotificationKind.DIGEST -> R.string.settings_notifications_digest
         NotificationKind.SYNC_PROBLEMS -> R.string.settings_notifications_sync
@@ -41,6 +42,7 @@ private val NotificationKind.summaryRes: Int
         NotificationKind.PROGRESS -> R.string.settings_notifications_progress_summary
         NotificationKind.ALERTS -> R.string.settings_notifications_alerts_summary
         NotificationKind.REMINDERS -> R.string.settings_notifications_reminders_summary
+        NotificationKind.SHIPPING -> R.string.settings_notifications_shipping_summary
         NotificationKind.MINOR_UPDATES -> R.string.settings_notifications_minor_summary
         NotificationKind.DIGEST -> R.string.settings_notifications_digest_summary
         NotificationKind.SYNC_PROBLEMS -> R.string.settings_notifications_sync_summary
