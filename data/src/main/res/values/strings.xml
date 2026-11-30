@@ -5,6 +5,7 @@
     <string name="channel_alerts">Order changes</string>
     <string name="channel_reminders">Delivery reminders</string>
     <string name="channel_shipping">Ship tracking</string>
+    <string name="channel_live">Live progress</string>
     <string name="channel_minor">Minor updates</string>
     <string name="channel_digest">Daily summary</string>
     <string name="channel_sync">Sync problems</string>
@@ -48,6 +49,26 @@
     <string name="notif_ship_in_port">%1$s is in port at %2$s</string>
     <string name="notif_ship_in_port_text">Your Tesla should be on board.</string>
     <string name="notif_ship_in_port_maybe">Your Tesla may be on board: several ships carry its VIN block.</string>
+    <string name="live_order">%1$s · Order %2$s</string>
+    <string name="live_steps_next">Next step: %1$s</string>
+    <string name="live_steps_all_done">Every step is done</string>
+    <string name="live_steps_chip">%1$d/%2$d</string>
+    <string name="live_transport_heading">%1$s heading for %2$s</string>
+    <string name="live_transport_in_port">%1$s in port at %2$s</string>
+    <string name="live_transport_eta">Arrival on %1$s</string>
+    <plurals name="live_transport_others">
+        <item quantity="one">%d other ship may carry it</item>
+        <item quantity="other">%d other ships may carry it</item>
+    </plurals>
+    <string name="live_transport_chip">%1$d%%</string>
+    <string name="live_week_today">Delivery today</string>
+    <string name="live_week_tomorrow">Delivery tomorrow</string>
+    <plurals name="live_week_days">
+        <item quantity="one">Delivery in %d day</item>
+        <item quantity="other">Delivery in %d days</item>
+    </plurals>
+    <string name="live_week_chip_days">D-%1$d</string>
+    <string name="live_week_chip_today">Today</string>
     <string name="notif_eta_set">Estimated arrival at the delivery centre</string>
     <string name="notif_eta_changed">Estimated arrival at the delivery centre changed</string>
     <string name="notif_registration_set">Expected registration date</string>

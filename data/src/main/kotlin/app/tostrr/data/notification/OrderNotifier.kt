@@ -57,7 +57,7 @@ class OrderNotifier(
         val afterDone = after.steps.filter { it.done }.map { it.kind }.toSet()
         val undone = before?.steps.orEmpty().filter { it.done && it.kind !in afterDone }.map { it.kind }
         if (undone.isNotEmpty()) {
-            val steps = undone.joinToString(", ") { string(R.string.notif_step_quoted, string(it.label)) }
+            val steps = undone.joinToString(", ") { string(R.string.notif_step_quoted, string(it.labelRes)) }
             post(after, REGRESSION_KEY, plural(R.plurals.notif_regression, undone.size, steps))
             notified = true
         }
@@ -245,7 +245,7 @@ class OrderNotifier(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, channel.id)
-            .setSmallIcon(context.applicationInfo.icon)
+            .setSmallIcon(R.drawable.ic_stat_tostrr)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
@@ -287,17 +287,6 @@ class OrderNotifier(
             StepKind.DOCUMENTS_SENT -> R.string.notif_step_documents_sent
             StepKind.REGISTERED -> R.string.notif_step_registered
             StepKind.DELIVERY -> R.string.notif_step_delivery
-        }
-
-    @get:StringRes
-    private val StepKind.label: Int
-        get() = when (this) {
-            StepKind.ORDERED -> R.string.step_ordered
-            StepKind.VIN_ASSIGNED -> R.string.step_vin_assigned
-            StepKind.BUILT -> R.string.step_built
-            StepKind.DOCUMENTS_SENT -> R.string.step_documents_sent
-            StepKind.REGISTERED -> R.string.step_registered
-            StepKind.DELIVERY -> R.string.step_delivery
         }
 
     private companion object {

@@ -5,6 +5,7 @@
     <string name="channel_alerts">Changements de la commande</string>
     <string name="channel_reminders">Rappels de livraison</string>
     <string name="channel_shipping">Suivi des bateaux</string>
+    <string name="channel_live">Suivi en direct</string>
     <string name="channel_minor">Mises à jour mineures</string>
     <string name="channel_digest">Résumé quotidien</string>
     <string name="channel_sync">Problèmes de synchronisation</string>
@@ -49,6 +50,28 @@
     <string name="notif_ship_in_port">%1$s est à quai à %2$s</string>
     <string name="notif_ship_in_port_text">Votre Tesla devrait être à bord.</string>
     <string name="notif_ship_in_port_maybe">Votre Tesla est peut-être à bord : plusieurs bateaux portent son lot de VIN.</string>
+    <string name="live_order">%1$s · Commande %2$s</string>
+    <string name="live_steps_next">Prochaine étape : %1$s</string>
+    <string name="live_steps_all_done">Toutes les étapes sont passées</string>
+    <string name="live_steps_chip">%1$d/%2$d</string>
+    <string name="live_transport_heading">%1$s en route vers %2$s</string>
+    <string name="live_transport_in_port">%1$s à quai à %2$s</string>
+    <string name="live_transport_eta">Arrivée le %1$s</string>
+    <plurals name="live_transport_others">
+        <item quantity="one">%d autre bateau possible</item>
+        <item quantity="many">%d autres bateaux possibles</item>
+        <item quantity="other">%d autres bateaux possibles</item>
+    </plurals>
+    <string name="live_transport_chip">%1$d %%</string>
+    <string name="live_week_today">Livraison aujourd\'hui</string>
+    <string name="live_week_tomorrow">Livraison demain</string>
+    <plurals name="live_week_days">
+        <item quantity="one">Livraison dans %d jour</item>
+        <item quantity="many">Livraison dans %d jours</item>
+        <item quantity="other">Livraison dans %d jours</item>
+    </plurals>
+    <string name="live_week_chip_days">J-%1$d</string>
+    <string name="live_week_chip_today">Auj.</string>
     <string name="notif_eta_set">Arrivée estimée au centre de livraison</string>
     <string name="notif_eta_changed">Arrivée estimée au centre de livraison modifiée</string>
     <string name="notif_registration_set">Date d\'immatriculation prévue</string>

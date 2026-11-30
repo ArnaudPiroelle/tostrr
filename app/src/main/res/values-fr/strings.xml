@@ -329,6 +329,14 @@
     <string name="settings_notifications_section">Notifications</string>
     <string name="settings_notifications_progress">Avancement de la commande</string>
     <string name="settings_notifications_progress_summary">Étape franchie ou annulée, nouvelle configuration ou fenêtre de livraison.</string>
+    <string name="settings_notifications_live">Suivi en direct</string>
+    <string name="settings_notifications_live_summary">La progression dans la barre d\'état et l\'écran verrouillé.</string>
+    <string name="settings_live_update_mode">Progression suivie</string>
+    <string name="settings_live_update_mode_summary">Ce que suit le suivi en direct.</string>
+    <string name="settings_live_update_mode_order">Commande complète</string>
+    <string name="settings_live_update_mode_transport">Transport maritime</string>
+    <string name="settings_live_update_mode_delivery_week">Semaine de livraison</string>
+    <string name="settings_live_update_mode_auto">Automatique</string>
     <string name="settings_notifications_alerts">Changements de la commande</string>
     <string name="settings_notifications_alerts_summary">Rendez-vous, VIN, immatriculation, dates prévues et paiement final.</string>
     <string name="settings_notifications_reminders">Rappels de livraison</string>

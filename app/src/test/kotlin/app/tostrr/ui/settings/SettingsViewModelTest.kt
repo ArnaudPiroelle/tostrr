@@ -2,6 +2,7 @@ package app.tostrr.ui.settings
 
 import app.tostrr.domain.appearance.ThemeMode
 import app.tostrr.domain.auth.TeslaAccount
+import app.tostrr.domain.notification.LiveUpdateMode
 import app.tostrr.domain.notification.NotificationKind
 import app.tostrr.domain.notification.NotificationSettings
 import app.tostrr.domain.sync.SyncInterval
@@ -89,6 +90,16 @@ class SettingsViewModelTest {
 
         assertEquals(NotificationSettings(setOf(NotificationKind.DIGEST)), graph.notificationSettings.settings.value)
         assertFalse(viewModel.state.value.notifications.isEnabled(NotificationKind.DIGEST))
+    }
+
+    @Test fun `the live progress mode picked is saved and shown`() = runTest {
+        val viewModel = graph.settingsViewModel()
+        watch(viewModel)
+
+        viewModel.handle(Action.OnLiveUpdateModeSelected(LiveUpdateMode.DELIVERY_WEEK))
+
+        assertEquals(LiveUpdateMode.DELIVERY_WEEK, graph.notificationSettings.settings.value.liveUpdateMode)
+        assertEquals(LiveUpdateMode.DELIVERY_WEEK, viewModel.state.value.notifications.liveUpdateMode)
     }
 
     @Test fun `logging out ends the session and forgets the orders and the account`() = runTest {

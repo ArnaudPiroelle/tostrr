@@ -48,6 +48,19 @@ object ShipVoyages {
         )
     }
 
+    /**
+     * Whether the ship carrying [order]'s car has arrived, while the car isn't delivered: the first ship still listed
+     * with its block (the one [of] puts first) lies at the last port of its route, or the site has marked every ship
+     * with the block done (unloaded). A call at a port on the way doesn't count.
+     */
+    fun arrived(order: Order, snapshot: ShipSnapshot?): Boolean {
+        val vin = order.vin?.takeIf(::tracks) ?: return false
+        if (snapshot == null || order.delivered) return false
+        val ships = snapshot.ships.filter { vinBlock(vin) in it.vinBlocks }
+        val sailing = ships.firstOrNull { !it.done } ?: return ships.isNotEmpty()
+        return sailing.atBerth && sailing.nextPort != null && sailing.nextPort.equals(sailing.route.lastOrNull(), ignoreCase = true)
+    }
+
     /** The ports of [ship] we can place, those before its next port passed. */
     private fun ports(ship: Ship): List<VoyagePort> {
         val next = ship.route.indexOfFirst { it.equals(ship.nextPort, ignoreCase = true) }

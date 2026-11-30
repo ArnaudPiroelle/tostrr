@@ -34,6 +34,21 @@ object VoyageProgress {
         return if (sailed + ahead == 0.0) 1.0 else sailed / (sailed + ahead)
     }
 
+    /** How many legs [ship]'s route has between the ports we can place: one fewer than its ports. */
+    fun legs(ship: Ship): Int = (knownRoute(ship).size - 1).coerceAtLeast(0)
+
+    /**
+     * How many legs [ship] has sailed, every leg counting the same whatever its length: those before its next port, plus
+     * its share of the one it is on ([leg]). Null when its next port or its position isn't known.
+     */
+    fun legsSailed(ship: Ship): Double? {
+        val route = knownRoute(ship)
+        val next = nextPort(ship, route)
+        if (next < 0 || route.size < 2) return null
+        if (next == 0) return 0.0
+        return leg(ship)?.let { next - 1 + it }
+    }
+
     private fun knownRoute(ship: Ship) = ship.route.map { it.uppercase() }.filter { it in SeaLanes.ports }
 
     private fun nextPort(ship: Ship, route: List<String>) = route.indexOf(ship.nextPort?.uppercase())

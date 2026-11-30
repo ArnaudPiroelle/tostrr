@@ -329,6 +329,14 @@
     <string name="settings_notifications_section">Notifications</string>
     <string name="settings_notifications_progress">Order progress</string>
     <string name="settings_notifications_progress_summary">A step done or undone, a new configuration or delivery window.</string>
+    <string name="settings_notifications_live">Live progress</string>
+    <string name="settings_notifications_live_summary">Your order\'s progress in the status bar and on the lock screen.</string>
+    <string name="settings_live_update_mode">Progress shown</string>
+    <string name="settings_live_update_mode_summary">What the live progress follows.</string>
+    <string name="settings_live_update_mode_order">Whole order</string>
+    <string name="settings_live_update_mode_transport">Sea transport</string>
+    <string name="settings_live_update_mode_delivery_week">Delivery week</string>
+    <string name="settings_live_update_mode_auto">Automatic</string>
     <string name="settings_notifications_alerts">Order changes</string>
     <string name="settings_notifications_alerts_summary">Appointment, VIN, plate, expected dates and final payment.</string>
     <string name="settings_notifications_reminders">Delivery reminders</string>

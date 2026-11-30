@@ -1,7 +1,10 @@
 package app.tostrr.domain.notification
 
-/** The families of notifications the user can turn on or off, one per notification channel. */
+/** The families of notifications the user can turn on or off, one per notification channel, in the settings' order. */
 enum class NotificationKind {
+    /** The ongoing progress notification, a Live Update from Android 16; see [LiveUpdateMode]. */
+    LIVE_UPDATE,
+
     /** Steps done or undone, configuration and delivery window changes. */
     PROGRESS,
 

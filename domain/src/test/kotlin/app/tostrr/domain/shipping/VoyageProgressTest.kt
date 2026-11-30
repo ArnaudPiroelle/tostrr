@@ -77,4 +77,14 @@ class VoyageProgressTest {
     private companion object {
         val ROUTE = listOf("NANGANG", "SINGAPORE", "MAURITIUS", "ZEEBRUGGE")
     }
+
+    @Test fun `legs count the same whatever their length`() {
+        assertEquals(3, VoyageProgress.legs(ship("SINGAPORE", null)))
+        // Just off Mauritius: two legs sailed, the long one to Zeebrugge barely begun.
+        assertEquals(2.0, VoyageProgress.legsSailed(ship("ZEEBRUGGE", GeoPosition(-20.2, 56.5)))!!, 0.05)
+        assertEquals(3.0, VoyageProgress.legsSailed(ship("ZEEBRUGGE", null, atBerth = true))!!, 0.0)
+        assertEquals(0.0, VoyageProgress.legsSailed(ship("NANGANG", null))!!, 0.0)
+        assertNull(VoyageProgress.legsSailed(ship("ZEEBRUGGE", null)))
+        assertEquals(0, VoyageProgress.legs(ship("SINGAPORE", null, route = listOf("SINGAPORE"))))
+    }
 }
