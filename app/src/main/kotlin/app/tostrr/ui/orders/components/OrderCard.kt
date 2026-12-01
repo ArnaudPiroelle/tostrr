@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.tostrr.R
 import app.tostrr.domain.order.Order
 import app.tostrr.ui.common.StepTracker
+import app.tostrr.ui.common.deliverySlotText
 import app.tostrr.ui.common.formatDateTime
 import app.tostrr.ui.theme.TostrrColors
 import coil3.compose.AsyncImage
@@ -65,7 +67,7 @@ internal fun OrderCard(order: Order, onClick: () -> Unit) {
                         color = TostrrColors.Muted,
                         modifier = Modifier.padding(top = 4.dp),
                     )
-                    order.deliverySlot?.let { slot ->
+                    deliverySlotText(order, LocalContext.current.resources)?.let { slot ->
                         Text(
                             stringResource(R.string.order_slot, slot),
                             style = MaterialTheme.typography.labelMedium,

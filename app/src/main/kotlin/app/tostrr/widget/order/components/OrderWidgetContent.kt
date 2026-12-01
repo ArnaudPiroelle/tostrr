@@ -33,6 +33,7 @@ import androidx.glance.text.TextStyle
 import app.tostrr.R
 import app.tostrr.domain.order.Order
 import app.tostrr.ui.MainActivity
+import app.tostrr.ui.common.deliverySlotText
 import app.tostrr.ui.common.formatDateTime
 
 @Composable
@@ -77,7 +78,7 @@ internal fun OrderWidgetContent(order: Order?, car: Bitmap?) {
                     context.getString(R.string.order_vin, order.vin ?: context.getString(R.string.order_vin_unknown)),
                     style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = (10 * k).sp),
                 )
-                order.deliverySlot?.let {
+                deliverySlotText(order, context.resources)?.let {
                     Text(context.getString(R.string.order_slot, it), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = (10 * k).sp))
                 }
             }

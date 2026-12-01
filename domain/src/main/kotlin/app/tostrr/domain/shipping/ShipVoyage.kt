@@ -6,7 +6,13 @@ import app.tostrr.domain.order.Order
 data class VoyagePort(val name: String, val position: GeoPosition, val passed: Boolean)
 
 /** One ship's voyage: its known [ports] and the sea [lane] through them. */
-data class Voyage(val ship: Ship, val ports: List<VoyagePort>, val lane: List<GeoPosition>)
+data class Voyage(val ship: Ship, val ports: List<VoyagePort>, val lane: List<GeoPosition>) {
+    /** In port at the last port of its route, where the car is unloaded; a call on the way doesn't count. */
+    val arrived: Boolean get() = ship.atFinalPort
+}
+
+internal val Ship.atFinalPort: Boolean
+    get() = atBerth && nextPort != null && nextPort.equals(route.lastOrNull(), ignoreCase = true)
 
 /**
  * The ships that may carry an order's car, from the VIN block they are said to carry: an estimate, the site's own.
@@ -19,6 +25,9 @@ data class ShipVoyage(
 ) {
     /** More than one ship may carry the car. */
     val uncertain: Boolean get() = candidates.size > 1
+
+    /** Every ship that may carry the car lies at the end of its route. */
+    val arrived: Boolean get() = candidates.all { it.arrived }
 }
 
 object ShipVoyages {
@@ -58,7 +67,7 @@ object ShipVoyages {
         if (snapshot == null || order.delivered) return false
         val ships = snapshot.ships.filter { vinBlock(vin) in it.vinBlocks }
         val sailing = ships.firstOrNull { !it.done } ?: return ships.isNotEmpty()
-        return sailing.atBerth && sailing.nextPort != null && sailing.nextPort.equals(sailing.route.lastOrNull(), ignoreCase = true)
+        return sailing.atFinalPort
     }
 
     /** The ports of [ship] we can place, those before its next port passed. */

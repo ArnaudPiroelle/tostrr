@@ -78,6 +78,30 @@ class DetailScreenTest {
         assertEquals(at + 3_600_000, opened.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, 0))
     }
 
+    @Test fun `the checklist only shows on the day of the appointment`() {
+        val inAWeek = System.currentTimeMillis() + 7 * 86_400_000L
+        graph.orders.orders.value = listOf(order("RN1", appointment = "le jour J à 10:00").copy(appointmentAtEpochMs = inAWeek))
+        show()
+        compose.onNodeWithText("Commencer la checklist").assertDoesNotExist()
+
+        graph.orders.orders.value = listOf(order("RN1", appointment = "le jour J à 10:00").copy(appointmentAtEpochMs = System.currentTimeMillis()))
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Commencer la checklist").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun `the delivery window is shown until an appointment is chosen`() {
+        show()
+        compose.onNodeWithText("29 Novembre - 29 Décembre").performScrollTo().assertIsDisplayed()
+
+        graph.orders.orders.value = listOf(order("RN1", appointment = "04/12/2026 10:00"))
+        compose.waitForIdle()
+
+        compose.onNodeWithText("04/12/2026 10:00").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("29 Novembre - 29 Décembre").assertDoesNotExist()
+        compose.onNodeWithText("Fenêtre de livraison").assertDoesNotExist()
+    }
+
     @Test fun `no calendar link before Tesla confirms an appointment`() {
         show()
 
@@ -109,6 +133,26 @@ class DetailScreenTest {
         )
         show()
 
+        compose.onNodeWithText("Suivre ce bateau").performScrollTo().performClick()
+
+        assertEquals("GLOVIS LIGHTHOUSE", openedShip)
+    }
+
+    @Test fun `a ship berthed at the end of its route says it has arrived, and can still be followed`() {
+        graph.orders.orders.value = listOf(order("RN1").copy(vin = "LRW3E7EU8VC052692"))
+        graph.ships.snapshot.value = ShipSnapshot(
+            1L,
+            listOf(
+                Ship(
+                    "GLOVIS LIGHTHOUSE", listOf("NANGANG", "ZEEBRUGGE"), "ZEEBRUGGE", null, GeoPosition(51.33, 3.2), 240.0, listOf("052"),
+                    done = false, atBerth = true,
+                ),
+            ),
+        )
+        show()
+
+        compose.onNodeWithText("Le bateau est arrivé").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Prochaine escale").assertDoesNotExist()
         compose.onNodeWithText("Suivre ce bateau").performScrollTo().performClick()
 
         assertEquals("GLOVIS LIGHTHOUSE", openedShip)

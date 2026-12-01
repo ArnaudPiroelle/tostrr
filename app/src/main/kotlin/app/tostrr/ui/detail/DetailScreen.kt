@@ -74,9 +74,9 @@ fun DetailScreen(
     val scrollState = rememberScrollState()
     var arranging by rememberSaveable { mutableStateOf(false) }
     var decodingVin by rememberSaveable { mutableStateOf(false) }
-    // Once there is an appointment to prepare for; a checklist already started stays reachable even if the
-    // appointment later disappears from Tesla's data.
-    val showChecklist = order.hasAppointment || checklist != null
+    // On the day of the appointment only; a checklist already started stays reachable afterwards, for its report, even
+    // if the appointment later disappears from Tesla's data.
+    val showChecklist = order.isDeliveryDay() || checklist != null
     val blocks = BlockLayouts.visible(DetailBlock.entries, layout).filter {
         when (it) {
             DetailBlock.CHECKLIST -> showChecklist
