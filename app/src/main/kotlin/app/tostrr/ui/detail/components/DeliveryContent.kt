@@ -29,7 +29,8 @@ internal fun DeliveryContent(order: Order, center: DeliveryCenter?) {
             description = listOfNotNull(order.appointment, stringResource(R.string.detail_delivery_calendar_order, order.reference)).joinToString("\n"),
         )
     }
-    KeyValue(stringResource(R.string.detail_delivery_window), order.deliveryWindow)
+    // A chosen appointment makes the window moot.
+    KeyValue(stringResource(R.string.detail_delivery_window), order.deliveryWindow.takeUnless { order.hasAppointment })
     KeyValue(stringResource(R.string.detail_delivery_eta), order.etaToDeliveryCenter)
     if (order.deliveryMethod == null && listOf(order.deliveryCenter, order.appointment, order.deliveryWindow, order.etaToDeliveryCenter).all { it.isNullOrBlank() }) {
         Empty(stringResource(R.string.detail_delivery_empty))

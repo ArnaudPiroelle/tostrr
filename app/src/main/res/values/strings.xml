@@ -21,6 +21,9 @@
     <string name="order_vin">VIN: %1$s</string>
     <string name="order_vin_unknown">unknown</string>
     <string name="order_slot">Slot: %1$s</string>
+    <string name="order_slot_appointment">%1$s at %2$s</string>
+    <string name="order_slot_day_pattern">MMM d</string>
+    <string name="order_slot_time_pattern">h:mm a</string>
     <string name="order_updated_at">Updated %1$s</string>
     <string name="order_status_booked">Ordered</string>
     <string name="order_status_delivered">Delivered</string>
@@ -106,6 +109,12 @@
     <string name="detail_shipping_next_port">Next port</string>
     <string name="detail_shipping_eta">Expected arrival</string>
     <string name="detail_shipping_candidates">For now, %1$d ships may carry this order\'s VIN: the site hasn\'t settled which one yet.</string>
+    <plurals name="detail_shipping_arrived_title">
+        <item quantity="one">The ship has arrived</item>
+        <item quantity="other">The ships have arrived</item>
+    </plurals>
+    <string name="detail_shipping_arrived_body">%1$s is berthed in %2$s, the end of its route.</string>
+    <string name="detail_shipping_arrived_candidates">The %1$d ships that may carry this order\'s VIN are berthed at the end of their route.</string>
     <string name="detail_shipping_open_source">Open TFF ship tracking</string>
     <string name="detail_shipping_source">An estimate from the community site TFF ship tracking, by VIN block. Position as of %1$s.</string>
     <string name="detail_checklist_delivery_day">It\'s delivery day</string>

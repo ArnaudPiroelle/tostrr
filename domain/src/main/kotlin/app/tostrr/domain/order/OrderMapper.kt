@@ -7,11 +7,16 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.text.Normalizer
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.Month
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.format.TextStyle
+import java.util.Locale
 
 /**
  * Builds an [Order] from the two raw payloads returned by Tesla:
@@ -59,11 +64,14 @@ object OrderMapper {
             ),
             OrderStep(StepKind.DOCUMENTS_SENT, null, detectors.documentsSent.isDone(order, tasks)),
             OrderStep(StepKind.REGISTERED, formatDate(expectedReg), detectors.vehicleRegistered.isDone(order, tasks)),
-            // Only a confirmed appointment is shown under the step; the delivery window lives in Order.deliverySlot.
-            // Done once delivered too, dated by the day the car reached the account when there was no appointment.
+            // Only a confirmed appointment dates the step, by its day like the others; the delivery window lives in
+            // Order.deliverySlot. Done once delivered too, dated by the day the car reached the account when there was
+            // no appointment.
             OrderStep(
                 StepKind.DELIVERY,
-                appointment ?: local.inAccountSince?.format(LocalDateFormats.date()),
+                (appointment?.let { appointmentDay(tasks, it, fetchedAtEpochMs) } ?: local.inAccountSince)
+                    ?.format(LocalDateFormats.date())
+                    ?: appointment,
                 appointment != null || isDelivered(order.str("orderStatus").orEmpty(), local.inAccountSince),
             ),
         )
@@ -101,6 +109,47 @@ object OrderMapper {
 
     private fun JsonObject.flag(path: String): Boolean =
         (at(path) as? JsonPrimitive)?.let { it.booleanOrNull ?: it.contentOrNull.equals("true", ignoreCase = true) } ?: false
+
+    /** The appointment's day: from Tesla's dated fields, else read out of the [shown] text. */
+    private fun appointmentDay(tasks: JsonObject, shown: String, fetchedAtEpochMs: Long): LocalDate? =
+        APPOINTMENT_PATHS.firstNotNullOfOrNull { path ->
+            tasks.stringAt(path)?.let { raw ->
+                parseAppointment(raw)?.toLocalDate() ?: runCatching { LocalDate.parse(raw.take(10)) }.getOrNull()
+            }
+        } ?: dayIn(shown, Instant.ofEpochMilli(fetchedAtEpochMs).atZone(ZoneId.systemDefault()).toLocalDate())
+
+    /**
+     * The day named in a text Tesla wrote in the device's language (`Mardi 15 Décembre à 11:30`, `Tuesday, December 15
+     * at 11:30 AM`, `15. Dezember`). Without a year, the first such day from a few months before [today] on, so a day
+     * just passed stays in its year and December's day read in January isn't moved to the next one.
+     */
+    internal fun dayIn(text: String, today: LocalDate, locale: Locale = Locale.getDefault()): LocalDate? {
+        val months = monthNames(locale)
+        val (day, month) = DAY_MONTH.findAll(text).firstNotNullOfOrNull { m ->
+            months[normalize(m.groupValues[2])]?.let { m.groupValues[1].toInt() to it }
+        } ?: MONTH_DAY.findAll(text).firstNotNullOfOrNull { m ->
+            months[normalize(m.groupValues[1])]?.let { m.groupValues[2].toInt() to it }
+        } ?: return null
+        YEAR_IN_TEXT.find(text)?.value?.toInt()?.let { return runCatching { LocalDate.of(it, month, day) }.getOrNull() }
+        val sameYear = runCatching { LocalDate.of(today.year, month, day) }.getOrNull()
+            ?: return runCatching { LocalDate.of(today.year + 1, month, day) }.getOrNull()
+        return if (sameYear.isBefore(today.minusMonths(PAST_MONTHS))) sameYear.plusYears(1) else sameYear
+    }
+
+    private fun monthNames(locale: Locale): Map<String, Month> =
+        Month.entries.flatMap { month ->
+            listOf(TextStyle.FULL, TextStyle.FULL_STANDALONE, TextStyle.SHORT, TextStyle.SHORT_STANDALONE)
+                .map { normalize(month.getDisplayName(it, locale)) to month }
+        }.toMap()
+
+    private fun normalize(word: String): String =
+        Normalizer.normalize(word.lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(MARKS, "").trimEnd('.')
+
+    private val DAY_MONTH = Regex("""(?<!\d)(\d{1,2})(?:er|st|nd|rd|th)?\.?\s+(\p{L}+)""", RegexOption.IGNORE_CASE)
+    private val MONTH_DAY = Regex("""(\p{L}+)\.?\s+(\d{1,2})(?!\d)""")
+    private val YEAR_IN_TEXT = Regex("""(?<!\d)20\d{2}(?!\d)""")
+    private val MARKS = Regex("""\p{M}+""")
+    private const val PAST_MONTHS = 3L
 
     internal fun appointmentInstant(raw: String): Long? =
         parseAppointment(raw)?.toInstant()?.toEpochMilli()

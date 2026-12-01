@@ -55,6 +55,37 @@ class OrderMapperTest {
         assertEquals("29 novembre à 10:00", o.appointment)
     }
 
+    @Test fun `the delivery step shows the appointment's day only, as the other steps do`() {
+        val fetched = LocalDate.of(2026, 12, 1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val o = OrderMapper.map(
+            obj("""{"referenceNumber":"RN1"}"""),
+            obj("""{"tasks":{"scheduling":{"deliveryAppointmentDate":"Mardi 15 Décembre à 11:30"}}}"""),
+            fetched,
+        )
+        assertEquals("Mardi 15 Décembre à 11:30", o.appointment)
+        assertEquals("15/12/26", o.steps.last().date)
+    }
+
+    @Test fun `a dated field gives the delivery step's day before the shown text`() {
+        val o = map(
+            """{"referenceNumber":"RN1"}""",
+            """{"scheduling":{"deliveryAppointmentDate":"Mardi 15 Décembre à 11:30"},"deliveryAcceptance":{"appointmentDate":"2026-12-16T11:30:00"}}""",
+        )
+        assertEquals("16/12/26", o.steps.last().date)
+    }
+
+    @Test fun `a day is read out of an appointment text`() {
+        val today = LocalDate.of(2026, 12, 1)
+        assertEquals(LocalDate.of(2026, 12, 15), OrderMapper.dayIn("Mardi 15 Décembre à 11:30", today))
+        assertEquals(LocalDate.of(2026, 12, 1), OrderMapper.dayIn("1er déc. à 9h", today))
+        assertEquals(LocalDate.of(2027, 1, 5), OrderMapper.dayIn("mardi 5 janvier à 10:00", today))
+        assertEquals(LocalDate.of(2026, 11, 28), OrderMapper.dayIn("28 novembre à 10:00", today))
+        assertEquals(LocalDate.of(2027, 12, 15), OrderMapper.dayIn("15 décembre 2027 à 10:00", today))
+        assertEquals(LocalDate.of(2026, 12, 15), OrderMapper.dayIn("Tuesday, December 15 at 11:30 AM", today, java.util.Locale.US))
+        assertEquals(LocalDate.of(2026, 12, 15), OrderMapper.dayIn("Dienstag, 15. Dezember um 11:30 Uhr", today, java.util.Locale.GERMANY))
+        assertNull(OrderMapper.dayIn("bientôt à 11:30", today))
+    }
+
     @Test fun `appointment falls back to the other sources`() {
         val o = map("""{"referenceNumber":"RN1"}""", """{"scheduling":{"deliveryAppointmentDate":""},"deliveryAcceptance":{"appointmentDate":"2026-11-30T10:30:00"}}""")
         assertEquals("30/11/2026 10:30", o.appointment)

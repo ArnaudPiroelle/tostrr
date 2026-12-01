@@ -35,26 +35,31 @@ import app.tostrr.ui.theme.TostrrColors
 @Composable
 internal fun ShippingContent(voyage: ShipVoyage, lanes: List<GlobeLane>, onOpenShip: (String) -> Unit) {
     val accent = TostrrColors.Accent
-    val globe = remember(voyage, lanes, accent) { voyage.toGlobe(accent, lanes) }
+    val globe = remember(voyage, lanes, accent) { voyage.takeUnless { it.arrived }?.toGlobe(accent, lanes) }
     Column {
-        ShipGlobe(globe, Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(12.dp)), interactive = false)
-        Spacer(Modifier.height(12.dp))
-        if (voyage.uncertain) {
-            Surface(shape = RoundedCornerShape(12.dp), color = TostrrColors.SurfaceHigh, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Info, contentDescription = null, tint = TostrrColors.Muted, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        stringResource(R.string.detail_shipping_candidates, voyage.candidates.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
+        if (globe == null) {
+            ShipArrivedBanner(voyage)
+            Spacer(Modifier.height(16.dp))
+        } else {
+            ShipGlobe(globe, Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(12.dp)), interactive = false)
             Spacer(Modifier.height(12.dp))
+            if (voyage.uncertain) {
+                Surface(shape = RoundedCornerShape(12.dp), color = TostrrColors.SurfaceHigh, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Info, contentDescription = null, tint = TostrrColors.Muted, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            stringResource(R.string.detail_shipping_candidates, voyage.candidates.size),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
         }
         voyage.candidates.forEachIndexed { index, candidate ->
             if (index > 0) HorizontalDivider(Modifier.padding(vertical = 12.dp), color = TostrrColors.Border)
-            ShipCandidate(candidate, globe.ships[index].color.takeIf { voyage.uncertain }, onOpen = { onOpenShip(candidate.ship.name) })
+            ShipCandidate(candidate, globe?.ships?.get(index)?.color?.takeIf { voyage.uncertain }, onOpen = { onOpenShip(candidate.ship.name) })
         }
         Spacer(Modifier.height(8.dp))
         Text(

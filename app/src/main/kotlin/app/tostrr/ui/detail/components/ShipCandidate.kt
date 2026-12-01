@@ -27,7 +27,10 @@ import app.tostrr.domain.shipping.shipDisplayName
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** One ship that may carry the car, marked with [color] as on the globe when there are several; [onOpen] shows it in full. */
+/**
+ * One ship that may carry the car, marked with [color] as on the globe when there are several; [onOpen] shows it in full.
+ * Once it has arrived, only its route is left: the banner above says where it lies.
+ */
 @Composable
 internal fun ShipCandidate(voyage: Voyage, color: Color?, onOpen: () -> Unit) {
     val ship = voyage.ship
@@ -50,8 +53,10 @@ internal fun ShipCandidate(voyage: Voyage, color: Color?, onOpen: () -> Unit) {
                 ),
             )
         }
-        KeyValue(stringResource(R.string.detail_shipping_next_port), ship.nextPort?.let(::portDisplayName))
-        KeyValue(stringResource(R.string.detail_shipping_eta), ship.eta?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)))
+        if (!voyage.arrived) {
+            KeyValue(stringResource(R.string.detail_shipping_next_port), ship.nextPort?.let(::portDisplayName))
+            KeyValue(stringResource(R.string.detail_shipping_eta), ship.eta?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)))
+        }
         Spacer(Modifier.size(8.dp))
         FilledTonalButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Outlined.DirectionsBoat, contentDescription = null, modifier = Modifier.size(18.dp))

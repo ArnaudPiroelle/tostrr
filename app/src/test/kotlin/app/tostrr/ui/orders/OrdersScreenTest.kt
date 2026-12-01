@@ -39,6 +39,14 @@ class OrdersScreenTest {
         assertEquals(listOf("RN100000001"), opened.map { it.reference })
     }
 
+    @Test fun `a dated appointment is written with its month abbreviated, to fit beside the car`() {
+        val at = java.time.LocalDateTime.of(2026, 12, 15, 11, 30).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        graph.orders.orders.value = listOf(order("RN100000001", appointment = "Mardi 15 Décembre à 11:30").copy(deliverySlot = "Mardi 15 Décembre à 11:30", appointmentAtEpochMs = at))
+        show()
+
+        compose.onNodeWithText("Créneau : 15 déc. à 11h30").assertIsDisplayed()
+    }
+
     @Test fun `says when there is no order`() {
         show()
 

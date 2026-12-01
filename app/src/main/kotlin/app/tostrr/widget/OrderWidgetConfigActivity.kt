@@ -17,6 +17,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
@@ -28,6 +29,7 @@ import app.tostrr.R
 import app.tostrr.domain.appearance.usecase.ObserveThemeModeUseCase
 import app.tostrr.domain.order.Order
 import app.tostrr.domain.order.usecase.ObserveOrdersUseCase
+import app.tostrr.ui.common.deliverySlotText
 import app.tostrr.ui.theme.TostrrTheme
 import app.tostrr.ui.theme.applySystemBars
 import app.tostrr.ui.theme.isDark
@@ -85,7 +87,7 @@ class OrderWidgetConfigActivity : ComponentActivity() {
                         items(orders, key = { it.reference }) { order ->
                             ListItem(
                                 headlineContent = { Text(stringResource(R.string.widget_config_order, order.modelName, order.reference)) },
-                                supportingContent = { Text(order.deliverySlot?.let { stringResource(R.string.order_slot, it) } ?: stringResource(R.string.widget_config_vin, order.vin ?: stringResource(R.string.order_vin_unknown))) },
+                                supportingContent = { Text(deliverySlotText(order, LocalContext.current.resources)?.let { stringResource(R.string.order_slot, it) } ?: stringResource(R.string.widget_config_vin, order.vin ?: stringResource(R.string.order_vin_unknown))) },
                                 modifier = Modifier.clickable { choose(order) },
                             )
                             HorizontalDivider()

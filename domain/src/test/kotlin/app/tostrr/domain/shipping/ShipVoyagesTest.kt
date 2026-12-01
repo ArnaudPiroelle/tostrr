@@ -85,6 +85,16 @@ class ShipVoyagesTest {
         assertTrue(ShipVoyages.arrived(order(vin), ShipSnapshot(0L, listOf(ship("GLOVIS NOVA", listOf("052"), done = true)))))
     }
 
+    @Test fun `a voyage has arrived once every candidate lies at the end of its route`() {
+        val vin = "LRW3E7EU8VC052692"
+        val docked = ship("GLOVIS LIGHTHOUSE", listOf("052")).copy(atBerth = true)
+        val onTheWay = ship("CMA CGM MONACO", listOf("052")).copy(nextPort = "MAURITIUS", atBerth = true)
+        assertTrue(ShipVoyages.of(order(vin), ShipSnapshot(0L, listOf(docked)))!!.arrived)
+        assertFalse(ShipVoyages.of(order(vin), ShipSnapshot(0L, listOf(docked, onTheWay)))!!.arrived)
+        assertFalse(ShipVoyages.of(order(vin), ShipSnapshot(0L, listOf(onTheWay)))!!.arrived)
+        assertFalse(ShipVoyages.of(order(vin), snapshot)!!.arrived)
+    }
+
     @Test fun `no arrival while the ship sails, without a ship, or once delivered`() {
         assertFalse(ShipVoyages.arrived(order("LRW3E7EU8VC052692"), snapshot))
         assertFalse(ShipVoyages.arrived(order("LRW3E7EU8VC099692"), snapshot))

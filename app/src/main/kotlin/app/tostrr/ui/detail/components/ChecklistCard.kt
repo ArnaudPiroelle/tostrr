@@ -30,7 +30,7 @@ import app.tostrr.ui.theme.TostrrColors
 
 /**
  * Entry to the delivery checklist. Highlighted on the day of the appointment, when it is what you want open while
- * inspecting the car; otherwise a quieter card, so it can be prepared or reviewed any day.
+ * inspecting the car; a quieter card on the other days, for a checklist already started, to review it.
  */
 @Composable
 internal fun ChecklistCard(deliveryDay: Boolean, checklist: Checklist?, onOpen: () -> Unit) {

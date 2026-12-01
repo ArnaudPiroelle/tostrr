@@ -106,7 +106,7 @@ class DetailViewModel(
             vinDecoding = vin,
             historyFilter = filter,
             voyage = voyage,
-            voyageLanes = voyage?.let(::lanesOf).orEmpty(),
+            voyageLanes = voyage?.takeUnless { it.arrived }?.let(::lanesOf).orEmpty(),
         )
     }.flowOn(background).stateIn(
         viewModelScope,
@@ -151,7 +151,7 @@ class DetailViewModel(
         val historyFilter: HistoryFilter = HistoryFilter(),
         /** The ship believed to carry the car, while it sails. */
         val voyage: ShipVoyage? = null,
-        /** The globe's lane of each of the [voyage]'s candidates, in its order. */
+        /** The globe's lane of each of the [voyage]'s candidates, in its order; none once it has arrived, as no globe is drawn. */
         val voyageLanes: List<GlobeLane> = emptyList(),
         /** The order's VIN cut into its parts, once it has one. */
         val vinDecoding: VinDecoding? = null,
