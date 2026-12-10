@@ -39,15 +39,22 @@ class TeslaApi(private val client: OkHttpClient) {
     suspend fun me(accessToken: String): JsonObject? =
         get(ME_URL.toHttpUrl(), accessToken).jsonObject["response"] as? JsonObject
 
-    suspend fun orderTasks(accessToken: String, referenceNumber: String, locale: Locale = Locale.getDefault()): JsonObject {
-        val url = TASKS_URL.toHttpUrl().newBuilder()
-            .addQueryParameter("deviceLanguage", locale.language.ifEmpty { "en" })
-            .addQueryParameter("deviceCountry", locale.country.ifEmpty { "FR" })
-            .addQueryParameter("referenceNumber", referenceNumber)
-            .addQueryParameter("appVersion", APP_VERSION)
-            .build()
-        return get(url, accessToken).jsonObject
-    }
+    suspend fun orderTasks(accessToken: String, referenceNumber: String, locale: Locale = Locale.getDefault()): JsonObject =
+        get(tasksUrl(TASKS_URL, referenceNumber, locale), accessToken).jsonObject
+
+    /**
+     * The registration task's details (the form and its progress), which the Tesla app's registration screen reads the
+     * assigned plate from (`plateDetails.licensePlateNumber`); `/tasks` doesn't carry it.
+     */
+    suspend fun registrationDetails(accessToken: String, referenceNumber: String, locale: Locale = Locale.getDefault()): JsonObject? =
+        get(tasksUrl(REGISTRATION_DETAILS_URL, referenceNumber, locale), accessToken) as? JsonObject
+
+    private fun tasksUrl(base: String, referenceNumber: String, locale: Locale) = base.toHttpUrl().newBuilder()
+        .addQueryParameter("deviceLanguage", locale.language.ifEmpty { "en" })
+        .addQueryParameter("deviceCountry", locale.country.ifEmpty { "FR" })
+        .addQueryParameter("referenceNumber", referenceNumber)
+        .addQueryParameter("appVersion", APP_VERSION)
+        .build()
 
     private suspend fun get(url: okhttp3.HttpUrl, accessToken: String) = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url)
@@ -90,6 +97,7 @@ class TeslaApi(private val client: OkHttpClient) {
         const val ME_URL = "https://owner-api.teslamotors.com/api/1/users/me"
         const val PRODUCTS_URL = "https://owner-api.teslamotors.com/api/1/products"
         const val TASKS_URL = "https://akamai-apigateway-vfx.tesla.com/tasks"
+        const val REGISTRATION_DETAILS_URL = "$TASKS_URL/registration/details"
         const val MAX_DEPTH = 64
         const val APP_VERSION = "9.99.9-9999"
         const val USER_AGENT = "Tesla/4.55.5 (com.teslamotors.tesla; build:4193; Android 14)"

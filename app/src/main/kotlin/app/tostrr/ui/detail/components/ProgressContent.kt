@@ -47,13 +47,13 @@ internal fun ProgressContent(order: Order) {
     ) {
         order.steps.forEachIndexed { i, step ->
             Row(Modifier.fillMaxWidth().height(rowHeight), verticalAlignment = Alignment.CenterVertically) {
-                StepDot(done = step.done, current = i == current)
+                StepDot(done = step.done, current = step.underWay(i == current))
                 Spacer(Modifier.width(14.dp))
                 Text(
                     stringResource(step.kind.labelRes),
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (step.done || i == current) TostrrColors.OnSurface else TostrrColors.Muted,
+                    color = if (step.done || step.underWay(i == current)) TostrrColors.OnSurface else TostrrColors.Muted,
                 )
                 Text(
                     step.date.orEmpty().replace("\n", " – "),

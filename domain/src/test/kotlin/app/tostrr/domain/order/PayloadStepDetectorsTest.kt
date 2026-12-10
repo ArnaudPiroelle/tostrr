@@ -48,15 +48,40 @@ class PayloadStepDetectorsTest {
         assertTrue(PayloadStepDetectors.DocumentsSent.isDone(noOrder, t))
     }
 
-    @Test fun `plate means registered and implies documents sent`() {
+    @Test fun `plate means registered, the papers being left to the mapper`() {
         val t = tasks("""{"deliveryDetails":{"regData":{"reggieLicensePlate":"AB-123-CD"}}}""")
         assertTrue(PayloadStepDetectors.VehicleRegistered.isDone(noOrder, t))
-        assertTrue(PayloadStepDetectors.DocumentsSent.isDone(noOrder, t))
+        assertFalse(PayloadStepDetectors.DocumentsSent.isDone(noOrder, t))
+    }
+
+    @Test fun `the registration complete flag means registered, as a boolean or a string`() {
+        assertTrue(PayloadStepDetectors.VehicleRegistered.isDone(noOrder, tasks("""{"registration":{"regData":{"isRegComplete":true}}}""")))
+        assertTrue(PayloadStepDetectors.VehicleRegistered.isDone(noOrder, tasks("""{"registration":{"isRegComplete":"true"}}""")))
+        assertFalse(PayloadStepDetectors.VehicleRegistered.isDone(noOrder, tasks("""{"registration":{"isRegComplete":false}}""")))
     }
 
     @Test fun `pre-delivery validation complete means registered`() {
         val t = tasks("""{"registration":{"regData":{"reggieRegistrationStatus":" Pre-Delivery Validation Complete "}}}""")
         assertTrue(PayloadStepDetectors.VehicleRegistered.isDone(noOrder, t))
+    }
+
+    @Test fun `plate in the registration's order details counts`() {
+        val t = tasks("""{"registration":{"orderDetails":{"licensePlate":"AB-123-CD"}}}""")
+        assertTrue(PayloadStepDetectors.VehicleRegistered.isDone(noOrder, t))
+    }
+
+    @Test fun `plate in the registration task's details counts`() {
+        val t = tasks("""{"registrationDetails":{"plateDetails":{"licensePlateNumber":"AB-123-CD"}}}""")
+        assertTrue(PayloadStepDetectors.VehicleRegistered.isDone(noOrder, t))
+    }
+
+    @Test fun `mailed papers and a pending review mean documents sent`() {
+        for (alert in listOf("DOCS_MAILED", "REVIEW_PENDING")) {
+            val t = tasks("""{"registration":{"alertStatuses":{"registration":"$alert"}}}""")
+            assertTrue(alert, PayloadStepDetectors.DocumentsSent.isDone(noOrder, t))
+            assertFalse(alert, PayloadStepDetectors.VehicleRegistered.isDone(noOrder, t))
+        }
+        assertFalse(PayloadStepDetectors.DocumentsSent.isDone(noOrder, tasks("""{"registration":{"alertStatuses":{"registration":"PREPARE_DOCS"}}}""")))
     }
 
     @Test fun `plate in the final payment data counts`() {
@@ -66,7 +91,7 @@ class PayloadStepDetectorsTest {
 
     @Test fun `mapper uses the injected detectors`() {
         val always = StepDetector { _, _ -> true }
-        val order = OrderMapper.map(tasks("""{"referenceNumber":"RN1"}"""), tasks("{}"), 0L, StepDetectors(always, always, always))
+        val order = OrderMapper.map(tasks("""{"referenceNumber":"RN1","vin":"LRWYGCEK1TC000101"}"""), tasks("{}"), 0L, StepDetectors(always, always, always))
         assertTrue(order.steps.first { it.kind == StepKind.DOCUMENTS_SENT }.done)
         assertTrue(order.steps.first { it.kind == StepKind.REGISTERED }.done)
     }

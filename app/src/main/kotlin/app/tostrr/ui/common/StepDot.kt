@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import app.tostrr.ui.theme.TostrrColors
 
 /**
- * One step marker: filled when done, ringed when current, hollow when pending.
+ * One step marker: filled when done, ringed when under way (current or booked), hollow when pending.
  * Always opaque so the progress bar drawn behind never shows through.
  */
 @Composable

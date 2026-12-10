@@ -10,6 +10,7 @@ import app.tostrr.domain.error.AuthError
 import app.tostrr.domain.error.AuthException
 import app.tostrr.domain.history.HistoryIgnore
 import app.tostrr.domain.history.JsonDiff
+import app.tostrr.domain.history.firstDoneIn
 import app.tostrr.domain.history.undatedVinChange
 import app.tostrr.domain.history.withVinAssignmentDate
 import app.tostrr.domain.order.Change
@@ -17,6 +18,8 @@ import app.tostrr.domain.order.LocalSignals
 import app.tostrr.domain.order.Order
 import app.tostrr.domain.order.OrderMapper
 import app.tostrr.domain.order.OrderRepository
+import app.tostrr.domain.order.PayloadStepDetectors
+import app.tostrr.domain.order.StepKind
 import app.tostrr.domain.shipping.ShipVoyages
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -131,7 +134,7 @@ class OrderRepositoryImpl(
                     failures += e
                     return@map map(order, known, previous.fetchedAtEpochMs, previous, accountVins, today)
                 }
-                map(order, details, now, cached[ref], accountVins, today)
+                map(order, withRegistrationDetails(token, ref, details, cached[ref]), now, cached[ref], accountVins, today)
             }
             // Every order failing is an outage, not one bad order: report it rather than pass old details off as new.
             if (fresh.isNotEmpty() && failures.size == fresh.size) throw failures.first()
@@ -157,16 +160,54 @@ class OrderRepositoryImpl(
     }
 
     /**
-     * The order with what the parts catalogue knows of its VIN, and the day its car reached the account: kept from
-     * [previous] for the same VIN, else [today] when [accountVins] has it.
+     * The order with what the parts catalogue knows of its VIN, the day its car reached the account (kept from [previous]
+     * for the same VIN, else [today] when [accountVins] has it), and the days its papers and registration steps were
+     * first seen done (see [firstSeenDone]).
      */
     private fun map(order: JsonObject, details: JsonObject, fetchedAt: Long, previous: Order?, accountVins: Set<String>, today: LocalDate): Order {
         val mapped = OrderMapper.map(order, details, fetchedAt)
         val vin = mapped.vin
         val listing = vin?.let(partsCatalog::listing)
-        val inAccount = previous?.inAccountSince?.takeIf { previous.vin == vin } ?: today.takeIf { vin != null && vin in accountVins }
-        if (listing == null && inAccount == null) return mapped
-        return OrderMapper.map(order, details, fetchedAt, local = LocalSignals(listing?.since, listing?.reference, inAccount))
+        val kept = previous?.local?.takeIf { previous.vin == vin }
+        val inAccount = kept?.inAccountSince ?: today.takeIf { vin != null && vin in accountVins }
+        val documents = kept?.documentsSentSince ?: mapped.firstSeenDone(StepKind.DOCUMENTS_SENT, previous, today)
+        val registered = kept?.registeredSince ?: mapped.firstSeenDone(StepKind.REGISTERED, previous, today)
+        val local = LocalSignals(listing?.since, listing?.reference, inAccount, documents, registered)
+        if (local == LocalSignals()) return mapped
+        return OrderMapper.map(order, details, fetchedAt, local = local)
+    }
+
+    /**
+     * Today when this sync is the first to see [kind] done. When [previous] already had it, from before the app kept the
+     * day: the history's entry that set it, else the day of that earlier sync.
+     */
+    private fun Order.firstSeenDone(kind: StepKind, previous: Order?, today: LocalDate): LocalDate? {
+        if (steps.none { it.kind == kind && it.done }) return null
+        val before = previous ?: return today
+        if (before.steps.none { it.kind == kind && it.done }) return today
+        return firstDoneIn(kind, countryCode, _history.value[reference].orEmpty())
+            ?: Instant.ofEpochMilli(before.fetchedAtEpochMs).atZone(ZoneId.systemDefault()).toLocalDate()
+    }
+
+    /**
+     * [details] with what the steps need of the registration task's details among its tasks
+     * ([PayloadStepDetectors.REGISTRATION_DETAILS], [PayloadStepDetectors.keptRegistrationDetails]): its alert, the plate,
+     * the proof of registration. Best effort, and only until delivery: when the call fails, those of [previous] are kept, so the plate
+     * doesn't come and go in the history.
+     */
+    private suspend fun withRegistrationDetails(token: String, ref: String, details: JsonObject, previous: Order?): JsonObject {
+        val tasks = details["tasks"] as? JsonObject ?: return details
+        if (previous?.delivered == true) return details
+        val fetched = try {
+            api.registrationDetails(token, ref)?.let(PayloadStepDetectors::keptRegistrationDetails)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        val kept = ((previous?.raw?.get("details") as? JsonObject)?.get("tasks") as? JsonObject)?.get(PayloadStepDetectors.REGISTRATION_DETAILS)
+        val node = fetched ?: kept ?: return details
+        return JsonObject(details + ("tasks" to JsonObject(tasks + (PayloadStepDetectors.REGISTRATION_DETAILS to node))))
     }
 
     /** Best effort: without the account's vehicles, a delivery is only known from Tesla's status. */

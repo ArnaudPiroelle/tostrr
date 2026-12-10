@@ -99,9 +99,105 @@ class OrderMapperDetailsTest {
     }
 
     @Test fun `the plate is read and marks the car registered`() {
-        val o = map("{}", """{"registration":{"regData":{"reggieLicensePlate":"AB-123-CD"}}}""")
+        val o = map("""{"vin":"$VIN"}""", """{"registration":{"regData":{"reggieLicensePlate":"AB-123-CD"}}}""")
         assertEquals("AB-123-CD", o.licensePlate)
         assertTrue(o.steps.first { it.kind == StepKind.REGISTERED }.done)
+    }
+
+    @Test fun `a plate written null is none, and the next path is tried, trimmed`() {
+        val o = map(
+            """{"vin":"$VIN"}""",
+            """{"registration":{"regData":{"reggieLicensePlate":"null"},"orderDetails":{"licensePlate":" AB-123-CD "}}}""",
+        )
+        assertEquals("AB-123-CD", o.licensePlate)
+        val none = map("""{"vin":"$VIN"}""", """{"registration":{"regData":{"reggieLicensePlate":"NULL"}}}""")
+        assertNull(none.licensePlate)
+        assertFalse(none.steps.first { it.kind == StepKind.REGISTERED }.done)
+    }
+
+    @Test fun `a proof of registration gives the plate and the day, with the details' alert`() {
+        val o = map(
+            """{"vin":"$VIN","countryCode":"FR"}""",
+            """{"registration":{},"registrationDetails":{"alertStatuses":{"registration":"COMPLETE"},"documentData":{"PROOF_OF_REGISTRATION":
+                {"fileName":"DOC_CPI_hp-742-hs_$VIN.pdf","uploadDateTime":"2026-12-08T13:24:04"}}}}""",
+        )
+        assertEquals("HP-742-HS", o.licensePlate)
+        val registered = o.steps.first { it.kind == StepKind.REGISTERED }
+        assertTrue(registered.done)
+        assertEquals(OrderMapper.formatDate("2026-12-08"), registered.date)
+        assertTrue(o.steps.first { it.kind == StepKind.DOCUMENTS_SENT }.done)
+        assertEquals(RegistrationStage.REGISTERED, o.registrationInfo.stage)
+    }
+
+    @Test fun `a proof whose name carries no plate still marks the car registered`() {
+        val o = map("""{"vin":"$VIN"}""", """{"registrationDetails":{"documentData":{"PROOF_OF_REGISTRATION":{"fileName":"proof.pdf"}}}}""")
+        assertNull(o.licensePlate)
+        assertTrue(o.steps.first { it.kind == StepKind.REGISTERED }.done)
+    }
+
+    @Test fun `of the registration details only the alert, the plate and the proof's name and day are kept`() {
+        val kept = PayloadStepDetectors.keptRegistrationDetails(
+            obj(
+                """{"alertStatuses":{"registration":"COMPLETE"},"plateDetails":null,"orderContact":{"vat":{"dateOfBirth":"1988-01-04"}},
+                "documentData":{"NATION_ID_FRONT":{"fileName":"id.jpg"},"PROOF_OF_REGISTRATION":{"fileName":"DOC_CPI_AB-123-CD_x.pdf",
+                "uploadDateTime":"2026-12-08T13:24:04","comments":"Uploaded by: someone","documentId":1}}}""",
+            ),
+        )
+        assertEquals(
+            obj(
+                """{"alertStatuses":{"registration":"COMPLETE"},"plateDetails":null,"documentData":{"PROOF_OF_REGISTRATION":
+                {"fileName":"DOC_CPI_AB-123-CD_x.pdf","uploadDateTime":"2026-12-08T13:24:04"}}}""",
+            ),
+            kept,
+        )
+    }
+
+    @Test fun `without a vin no papers or registration step is done, though the plate shows`() {
+        val o = map("{}", """{"registration":{"regData":{"reggieLicensePlate":"AB-123-CD"},"alertStatuses":{"registration":"COMPLETE"}}}""")
+        assertEquals("AB-123-CD", o.licensePlate)
+        assertFalse(o.steps.first { it.kind == StepKind.REGISTERED }.done)
+        assertFalse(o.steps.first { it.kind == StepKind.DOCUMENTS_SENT }.done)
+    }
+
+    @Test fun `a registered car is dated by Tesla's registration day, else the expected one shows`() {
+        val expected = """"regDetails":{"expectedRegistrationDate":"2026-12-20"}"""
+        val waiting = map("""{"vin":"$VIN"}""", """{"registration":{"regData":{$expected}}}""")
+        assertEquals(OrderMapper.formatDate("2026-12-20"), waiting.steps.first { it.kind == StepKind.REGISTERED }.date)
+        val done = map(
+            """{"vin":"$VIN"}""",
+            """{"registration":{"regData":{$expected,"isRegComplete":true,"registrationStartDate":"2026-12-02T08:00:00Z"}}}""",
+        )
+        val step = done.steps.first { it.kind == StepKind.REGISTERED }
+        assertTrue(step.done)
+        assertEquals(OrderMapper.formatDate("2026-12-02"), step.date)
+    }
+
+    @Test fun `steps seen done stay done, dated by the day they were seen`() {
+        val day = java.time.LocalDate.of(2026, 12, 1)
+        val o = OrderMapper.map(
+            obj("""{"vin":"$VIN"}"""), obj("""{"tasks":{}}"""), 42L,
+            local = LocalSignals(documentsSentSince = day, registeredSince = day),
+        )
+        for (kind in listOf(StepKind.DOCUMENTS_SENT, StepKind.REGISTERED)) {
+            val step = o.steps.first { it.kind == kind }
+            assertTrue(step.done)
+            assertEquals(day.format(LocalDateFormats.date()), step.date)
+        }
+    }
+
+    @Test fun `in France the car is registered before its papers are sent, and one doesn't imply the other`() {
+        val plate = """{"registration":{"regData":{"reggieLicensePlate":"AB-123-CD"}}}"""
+        val fr = map("""{"vin":"$VIN","countryCode":"FR"}""", plate)
+        assertEquals(
+            listOf(StepKind.ORDERED, StepKind.VIN_ASSIGNED, StepKind.BUILT, StepKind.REGISTERED, StepKind.DOCUMENTS_SENT, StepKind.DELIVERY),
+            fr.steps.map { it.kind },
+        )
+        assertTrue(fr.steps.first { it.kind == StepKind.REGISTERED }.done)
+        assertFalse(fr.steps.first { it.kind == StepKind.DOCUMENTS_SENT }.done)
+        val de = map("""{"vin":"$VIN","countryCode":"DE"}""", plate)
+        assertEquals(StepKind.entries.toList(), de.steps.map { it.kind })
+        assertTrue(de.steps.first { it.kind == StepKind.DOCUMENTS_SENT }.done)
+        assertEquals(RegistrationStage.REGISTERED, de.registrationInfo.stage)
     }
 
     @Test fun `a utc appointment gives an instant even when scheduling has the display string`() {
@@ -117,5 +213,9 @@ class OrderMapperDetailsTest {
         assertEquals("bientôt", OrderMapper.formatDate("bientôt"))
         assertNull(OrderMapper.formatDate(" "))
         assertNull(OrderMapper.formatDate(null))
+    }
+
+    private companion object {
+        const val VIN = "LRWYGCEK1TC000101"
     }
 }

@@ -49,9 +49,14 @@ class OrderNotifier(
         var notified = false
         val beforeDone = before?.steps.orEmpty().filter { it.done }.map { it.kind }.toSet()
         after.steps.filter { it.done && it.kind !in beforeDone }
-            // Done by the delivery itself rather than an appointment: the delivered alert tells it.
-            .filterNot { it.kind == StepKind.DELIVERY && after.appointment == null && after.delivered }
+            // Done by the delivery itself: the delivered alert tells it.
+            .filterNot { it.kind == StepKind.DELIVERY }
             .forEach { post(after, it.kind.name, string(it.kind.doneMessage)); notified = true }
+        // The delivery step is booked, not done, by a confirmed appointment: that is what its message says.
+        if (after.appointment != null && before?.appointment == null && !after.delivered) {
+            post(after, StepKind.DELIVERY.name, string(StepKind.DELIVERY.doneMessage))
+            notified = true
+        }
 
         // A step that was done and no longer is: Tesla moved the order backwards. One notification per sync.
         val afterDone = after.steps.filter { it.done }.map { it.kind }.toSet()

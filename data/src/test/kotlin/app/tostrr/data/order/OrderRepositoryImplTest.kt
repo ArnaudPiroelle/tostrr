@@ -121,7 +121,7 @@ class OrderRepositoryImplTest {
         assertEquals("details.tasks.registration", change.key)
         assertNull(change.oldValue)
         assertTrue(change.structured)
-        assertTrue(repository.orders.value.single().steps.first { it.kind == StepKind.REGISTERED }.done)
+        assertEquals("AB-123-CD", repository.orders.value.single().licensePlate)
     }
 
     @Test fun `the vin step is dated by the sync that first saw it, also after a restart`() = runTest {
@@ -307,6 +307,45 @@ class OrderRepositoryImplTest {
         repository.refresh()
         assertEquals(1, http.callsTo("/api/1/products").size)
         assertEquals(LocalDate.now(), repository().orders.value.single().inAccountSince)
+    }
+
+    @Test fun `papers and registration seen done stay done, dated by that sync, also after a restart`() = runTest {
+        orders("""{"referenceNumber":"RN1","modelCode":"my","orderStatus":"BOOKED","vin":"LRWYGCEK1TC000001","countryCode":"DE"}""")
+        tasks("""{"registration":{"alertStatuses":{"registration":"COMPLETE"}}}""")
+        val repository = repository()
+        repository.refresh()
+        val today = LocalDate.now()
+        assertEquals(today, repository.orders.value.single().local.registeredSince)
+        assertEquals(today, repository.orders.value.single().local.documentsSentSince)
+
+        // Tesla's alert moves on: the steps stay done, with their day.
+        tasks("""{"registration":{"alertStatuses":{"registration":"SOMETHING_ELSE"}}}""")
+        repository.refresh()
+        for (order in listOf(repository.orders.value.single(), repository().orders.value.single())) {
+            for (kind in listOf(StepKind.DOCUMENTS_SENT, StepKind.REGISTERED)) {
+                val step = order.steps.first { it.kind == kind }
+                assertTrue(step.done)
+                assertEquals(OrderMapper.formatDate(today.toString()), step.date)
+            }
+        }
+    }
+
+    @Test fun `the plate comes from the registration task's details, kept when they fail`() = runTest {
+        orders("""{"referenceNumber":"RN1","modelCode":"my","orderStatus":"BOOKED","vin":"LRWYGCEK1TC000001","countryCode":"FR"}""")
+        http.on("/tasks/registration/details", """{"plateDetails":{"licensePlateNumber":"AB-123-CD"},"orderContact":{"email":"someone@example.com"}}""")
+        val repository = repository()
+        repository.refresh()
+        assertEquals("RN1", http.callsTo("/tasks/registration/details").single().request.url.queryParameter("referenceNumber"))
+        val order = repository.orders.value.single()
+        assertEquals("AB-123-CD", order.licensePlate)
+        assertTrue(order.steps.first { it.kind == StepKind.REGISTERED }.done)
+        // Nothing personal of the answer is kept.
+        assertFalse("someone@example.com" in order.raw.toString())
+
+        http.on("/tasks/registration/details", "", code = 500)
+        repository.refresh()
+        assertEquals("AB-123-CD", repository.orders.value.single().licensePlate)
+        assertTrue(repository.history.value["RN1"].orEmpty().none { "plateDetails" in it.key })
     }
 
     @Test fun `the account failing doesn't fail the sync`() = runTest {

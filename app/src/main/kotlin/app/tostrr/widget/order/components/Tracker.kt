@@ -36,7 +36,7 @@ internal fun Tracker(order: Order, k: Float) {
                 Bar(visible = i > 0, color = if (i <= current) accent else track, thickness = 3.dp * k)
                 when {
                     step.done -> Dot(accent, DotSize * k)
-                    i == current -> RingDot(accent, border = 3.dp * k, size = DotSize * k)
+                    step.underWay(i == current) -> RingDot(accent, border = 3.dp * k, size = DotSize * k)
                     else -> RingDot(track, border = 2.dp * k, size = DotSize * k)
                 }
                 Bar(visible = i < last, color = if (i < current) accent else track, thickness = 3.dp * k)
@@ -45,7 +45,7 @@ internal fun Tracker(order: Order, k: Float) {
     }
     Row(GlanceModifier.fillMaxWidth().padding(top = (3 * k).dp)) {
         order.steps.forEachIndexed { i, step ->
-            val strong = step.done || i == current
+            val strong = step.done || step.underWay(i == current)
             Text(
                 context.getString(step.kind.labelRes),
                 modifier = GlanceModifier.defaultWeight(),
