@@ -49,10 +49,12 @@ object OrderMapper {
         val appointment = announced.firstOrNull { TIME_OF_DAY.containsMatchIn(it) }
         val window = deliveryWindowFrom(tasks)
         val eta = ETA_PATHS.firstNotNullOfOrNull { tasks.stringAt(it) } ?: tasks.deepFind("etaToDeliveryCenter")
-        val licensePlate = PayloadStepDetectors.PLATE_PATHS.firstNotNullOfOrNull { tasks.stringAt(it) }
+        val licensePlate = PayloadStepDetectors.PLATE_PATHS.firstNotNullOfOrNull { PayloadStepDetectors.plate(tasks.stringAt(it)) }
+            ?: PayloadStepDetectors.plateInProof(tasks.stringAt(PayloadStepDetectors.PROOF_OF_REGISTRATION_FILE))
         // Not looked up by name: Tesla's display strings have an `expectedRegistrationDate` label.
         val expectedReg = tasks.deepFind("expectedRegDate") ?: tasks.stringAt("registration.regData.regDetails.expectedRegistrationDate")
 
+        val countryCode = order.str("countryCode") ?: scheduling.str("countryCode")
         val steps = listOf(
             OrderStep(StepKind.ORDERED, formatDate(booked), booked != null),
             OrderStep(StepKind.VIN_ASSIGNED, null, vin != null),
@@ -62,17 +64,16 @@ object OrderMapper {
                 local.partsCatalogSince?.format(LocalDateFormats.date()),
                 local.partsCatalogSince != null || detectors.carBuilt.isDone(order, tasks),
             ),
-            OrderStep(StepKind.DOCUMENTS_SENT, null, detectors.documentsSent.isDone(order, tasks)),
-            OrderStep(StepKind.REGISTERED, formatDate(expectedReg), detectors.vehicleRegistered.isDone(order, tasks)),
-            // Only a confirmed appointment dates the step, by its day like the others; the delivery window lives in
-            // Order.deliverySlot. Done once delivered too, dated by the day the car reached the account when there was
-            // no appointment.
+        ) + registrationSteps(order, tasks, vin, countryCode, expectedReg, detectors, local) + listOf(
+            // Done only once delivered; a confirmed appointment books it and dates it, by its day like the others (the
+            // delivery window lives in Order.deliverySlot). Without one, the day the car reached the account dates it.
             OrderStep(
                 StepKind.DELIVERY,
                 (appointment?.let { appointmentDay(tasks, it, fetchedAtEpochMs) } ?: local.inAccountSince)
                     ?.format(LocalDateFormats.date())
                     ?: appointment,
-                appointment != null || isDelivered(order.str("orderStatus").orEmpty(), local.inAccountSince),
+                isDelivered(order.str("orderStatus").orEmpty(), local.inAccountSince),
+                booked = appointment != null,
             ),
         )
 
@@ -96,16 +97,53 @@ object OrderMapper {
             appointmentAtEpochMs = APPOINTMENT_PATHS.firstNotNullOfOrNull { tasks.stringAt(it) }?.let(::appointmentInstant),
             finalInvoiceReady = tasks.flag("finalPayment.data.hasFinalInvoice") || tasks.flag("finalPayment.data.hasActiveInvoice"),
             finalPaymentDone = tasks.flag("finalPayment.complete"),
-            countryCode = order.str("countryCode") ?: scheduling.str("countryCode"),
+            countryCode = countryCode,
             bookedOn = booked?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() },
             deliveryMethod = deliveryMethodFrom(tasks),
             vehicleInfo = OrderInfoMapper.vehicle(tasks, booked),
             paymentInfo = OrderInfoMapper.payment(tasks),
             tradeInInfo = OrderInfoMapper.tradeIn(tasks),
-            registrationInfo = OrderInfoMapper.registration(tasks, licensePlate),
+            registrationInfo = OrderInfoMapper.registration(
+                tasks, licensePlate, registered = steps.any { it.kind == StepKind.REGISTERED && it.done },
+            ),
             local = local,
         )
     }
+
+    /**
+     * The papers and registration steps, which only count once the car has a VIN: an alert or a status seen before is
+     * taken for noise. A step seen done stays so ([LocalSignals.documentsSentSince], [LocalSignals.registeredSince]).
+     * Where the car is registered before its papers are sent ([registeredBeforeDocuments]) the two come in that order and
+     * are read apart; elsewhere a registered car had its papers sent.
+     */
+    private fun registrationSteps(
+        order: JsonObject,
+        tasks: JsonObject,
+        vin: String?,
+        countryCode: String?,
+        expectedReg: String?,
+        detectors: StepDetectors,
+        local: LocalSignals,
+    ): List<OrderStep> {
+        val registered = vin != null && detectors.vehicleRegistered.isDone(order, tasks) || local.registeredSince != null
+        val papers = vin != null && detectors.documentsSent.isDone(order, tasks) || local.documentsSentSince != null
+        val reversed = registeredBeforeDocuments(countryCode)
+        val documents = OrderStep(
+            StepKind.DOCUMENTS_SENT,
+            local.documentsSentSince?.format(LocalDateFormats.date()),
+            papers || (!reversed && registered),
+        )
+        // Tesla's own registration day once registered, else the day it was first seen; the expected one until then.
+        val registeredOn = if (!registered) null else {
+            PayloadStepDetectors.REGISTRATION_START_PATHS.firstNotNullOfOrNull { formatDate(tasks.stringAt(it)) }
+                ?: local.registeredSince?.format(LocalDateFormats.date())
+        }
+        val registration = OrderStep(StepKind.REGISTERED, registeredOn ?: formatDate(expectedReg), registered)
+        return if (reversed) listOf(registration, documents) else listOf(documents, registration)
+    }
+
+    /** In France the registration comes before the papers are sent. */
+    fun registeredBeforeDocuments(countryCode: String?): Boolean = countryCode.equals("FR", ignoreCase = true)
 
     private fun JsonObject.flag(path: String): Boolean =
         (at(path) as? JsonPrimitive)?.let { it.booleanOrNull ?: it.contentOrNull.equals("true", ignoreCase = true) } ?: false

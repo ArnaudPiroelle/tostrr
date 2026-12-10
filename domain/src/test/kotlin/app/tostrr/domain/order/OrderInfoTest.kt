@@ -83,6 +83,9 @@ class OrderInfoTest {
         fun stage(alert: String) =
             map("""{"registration":{"complete":true,"regData":{"regAlerts":{"registration":"$alert"}}}}""").registrationInfo.stage
         assertEquals(RegistrationStage.PREPARING_DOCUMENTS, stage("PREPAREDOCS"))
+        assertEquals(RegistrationStage.PREPARING_DOCUMENTS, stage("PREPARE_DOCS"))
+        assertEquals(RegistrationStage.DOCUMENTS_SENT, stage("DOCS_MAILED"))
+        assertEquals(RegistrationStage.AWAITING_PROOF, stage("REVIEW_PENDING"))
         assertEquals(RegistrationStage.AWAITING_PROOF, stage("AWAITING_CONFIRMATION"))
         assertEquals(RegistrationStage.DOCUMENTS_SENT, stage("APPT_PENDING"))
         assertEquals(RegistrationStage.AWAITING_PLATE, stage("PROOF_OF_REG_PENDING"))

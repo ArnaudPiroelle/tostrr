@@ -137,15 +137,16 @@ internal object OrderInfoMapper {
 
     /**
      * The stage comes from Tesla's registration alert when there is one (values seen in other apps, not yet in a
-     * payload here), else from the plate, else from whether the buyer's part of the task is done.
+     * payload here), else from the plate, else from whether the buyer's part of the task is done. [registered] says the
+     * order's registration step is done, which settles it.
      */
-    fun registration(tasks: JsonObject, licensePlate: String?): RegistrationInfo {
+    fun registration(tasks: JsonObject, licensePlate: String?, registered: Boolean = false): RegistrationInfo {
         val task = "registration"
         val root = tasks.at(task) as? JsonObject ?: return RegistrationInfo()
         if ((root.at("enabled") as? JsonPrimitive)?.booleanOrNull == false) return RegistrationInfo()
         val alert = REGISTRATION_ALERTS.firstNotNullOfOrNull { tasks.text(it) }?.uppercase()
         val stage = when {
-            licensePlate != null || alert == "COMPLETE" -> RegistrationStage.REGISTERED
+            registered || licensePlate != null || alert == "COMPLETE" -> RegistrationStage.REGISTERED
             alert != null && alert in ALERT_STAGES -> ALERT_STAGES.getValue(alert)
             (root.at("complete") as? JsonPrimitive)?.booleanOrNull == true -> RegistrationStage.DETAILS_SENT
             else -> RegistrationStage.DETAILS_NEEDED
@@ -167,6 +168,7 @@ internal object OrderInfoMapper {
     }
 
     private val REGISTRATION_ALERTS = listOf(
+        "${PayloadStepDetectors.REGISTRATION_DETAILS}.alertStatuses.registration",
         "registration.regData.regAlerts.registration",
         "registration.alertStatuses.registration",
         "deliveryDetails.regData.regAlerts.registration",
@@ -175,6 +177,9 @@ internal object OrderInfoMapper {
     private val ALERT_STAGES = mapOf(
         "INCOMPLETE" to RegistrationStage.DETAILS_NEEDED,
         "PREPAREDOCS" to RegistrationStage.PREPARING_DOCUMENTS,
+        "PREPARE_DOCS" to RegistrationStage.PREPARING_DOCUMENTS,
+        "DOCS_MAILED" to RegistrationStage.DOCUMENTS_SENT,
+        "REVIEW_PENDING" to RegistrationStage.AWAITING_PROOF,
         "AWAITING_CONFIRMATION" to RegistrationStage.AWAITING_PROOF,
         "APPT_PENDING" to RegistrationStage.DOCUMENTS_SENT,
         "PROOF_OF_REG_PENDING" to RegistrationStage.AWAITING_PLATE,

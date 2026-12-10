@@ -12,7 +12,12 @@ data class OrderStep(
     val kind: StepKind,
     val date: String?,
     val done: Boolean,
-)
+    /** Not done but booked, shown like the current step: the delivery once its appointment is confirmed. */
+    val booked: Boolean = false,
+) {
+    /** Drawn as under way: [current] (the order's first step not done) or [booked]. */
+    fun underWay(current: Boolean): Boolean = !done && (current || booked)
+}
 
 /** How the car is handed over. */
 enum class DeliveryMethod { HOME, PICKUP }

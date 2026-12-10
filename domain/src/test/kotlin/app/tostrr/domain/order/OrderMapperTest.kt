@@ -3,7 +3,9 @@ package app.tostrr.domain.order
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -89,15 +91,25 @@ class OrderMapperTest {
     @Test fun `appointment falls back to the other sources`() {
         val o = map("""{"referenceNumber":"RN1"}""", """{"scheduling":{"deliveryAppointmentDate":""},"deliveryAcceptance":{"appointmentDate":"2026-11-30T10:30:00"}}""")
         assertEquals("30/11/2026 10:30", o.appointment)
-        assertEquals(true, o.steps.last().done)
+        assertEquals(true, o.steps.last().booked)
     }
 
     @Test fun `an appointment needs a time to count`() {
         for (shown in listOf("29 novembre à 10:00", "29 novembre à 10h30", "Nov 29, 10 AM", "29.11.2026, 10 Uhr")) {
             val o = map("""{"referenceNumber":"RN1"}""", """{"scheduling":{"deliveryAppointmentDate":"$shown"}}""")
             assertEquals(shown, o.appointment)
-            assertEquals(shown, true, o.steps.last().done)
+            assertEquals(shown, true, o.steps.last().booked)
+            assertEquals(shown, false, o.steps.last().done)
         }
+    }
+
+    @Test fun `the delivery step is done once delivered, not by its appointment`() {
+        val booked = map("""{"referenceNumber":"RN1","orderStatus":"BOOKED"}""", """{"scheduling":{"deliveryAppointmentDate":"29 novembre à 10:00"}}""")
+        assertFalse(booked.steps.last().done)
+        assertTrue(booked.steps.last().underWay(current = false))
+        val delivered = map("""{"referenceNumber":"RN1","orderStatus":"DELIVERED"}""", """{"scheduling":{"deliveryAppointmentDate":"29 novembre à 10:00"}}""")
+        assertTrue(delivered.steps.last().done)
+        assertFalse(delivered.steps.last().underWay(current = true))
     }
 
     @Test fun `a day without a time is no appointment but shows as the slot`() {
@@ -108,6 +120,7 @@ class OrderMapperTest {
         assertNull(o.appointment)
         assertEquals(false, o.hasAppointment)
         assertEquals(false, o.steps.last().done)
+        assertEquals(false, o.steps.last().booked)
         assertEquals("29 novembre 2026", o.deliverySlot)
     }
 

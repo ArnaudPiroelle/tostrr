@@ -94,6 +94,16 @@ class OrderNotifierTest {
         assertEquals(listOf("Your Tesla is delivered"), titles)
     }
 
+    @Test fun `a confirmed appointment is announced once, though the step isn't done until the delivery`() {
+        val booked = order(StepKind.ORDERED).copy(appointment = "Samedi 12 Décembre à 12:30")
+        assertTrue(notifier.notifyStepChanges(order(StepKind.ORDERED), booked))
+        assertEquals(listOf("Your delivery appointment is confirmed"), titles)
+        assertFalse(notifier.notifyStepChanges(booked, booked))
+        val delivered = booked.copy(status = "DELIVERED", steps = booked.steps.map { if (it.kind == StepKind.DELIVERY) it.copy(done = true) else it })
+        notifier.notifyStepChanges(booked, delivered)
+        assertEquals(listOf("Your delivery appointment is confirmed", "Your Tesla is delivered"), titles)
+    }
+
     @Test fun `nothing changed means nothing posted`() {
         assertFalse(notifier.notifyStepChanges(order(StepKind.ORDERED), order(StepKind.ORDERED)))
         assertTrue(posted.isEmpty())

@@ -26,7 +26,7 @@ import app.tostrr.ui.theme.TostrrColors
 
 /**
  * Horizontal tracker for the orders list. Same visual language as the vertical timeline in the detail
- * screen: a bar behind the dots, filled up to the current step.
+ * screen: a bar behind the dots, filled up to the current step; a booked step is ringed like the current one.
  */
 @Composable
 internal fun StepTracker(order: Order, modifier: Modifier = Modifier) {
@@ -55,7 +55,7 @@ internal fun StepTracker(order: Order, modifier: Modifier = Modifier) {
             Row(Modifier.fillMaxWidth()) {
                 order.steps.forEachIndexed { i, step ->
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        StepDot(done = step.done, current = i == current)
+                        StepDot(done = step.done, current = step.underWay(i == current))
                     }
                 }
             }
@@ -66,8 +66,8 @@ internal fun StepTracker(order: Order, modifier: Modifier = Modifier) {
                     stringResource(step.kind.labelRes),
                     modifier = Modifier.weight(1f),
                     style = StepLabelStyle,
-                    fontWeight = if (step.done || i == current) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (step.done || i == current) TostrrColors.OnSurface else TostrrColors.Muted,
+                    fontWeight = if (step.done || step.underWay(i == current)) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (step.done || step.underWay(i == current)) TostrrColors.OnSurface else TostrrColors.Muted,
                     textAlign = TextAlign.Center,
                 )
             }
