@@ -18,7 +18,6 @@ import app.tostrr.R
 import app.tostrr.domain.checklist.AnswerStatus
 import app.tostrr.domain.checklist.Checklist
 import app.tostrr.domain.checklist.ChecklistReportWriter
-import app.tostrr.domain.checklist.DeliveryChecklist
 import app.tostrr.domain.order.Order
 import app.tostrr.ui.checklist.components.textRes
 import app.tostrr.ui.checklist.components.titleRes
@@ -67,11 +66,12 @@ class ChecklistReportPdf(private val context: Context) : ChecklistReportWriter {
             val car = listOfNotNull(order?.modelName, string(R.string.checklist_report_order, checklist.orderReference)).joinToString(" · ")
             text(car, bodyPaint)
             order?.vin?.let { text(string(R.string.order_vin, it), bodyPaint) }
+            checklist.scope?.let { text(string(it.level.titleRes), bodyPaint) }
             checklist.completedAtEpochMs?.let { text(string(R.string.checklist_report_completed, formatDateTime(it)), mutedPaint) }
             checklist.lockedAtEpochMs?.let { text(string(R.string.checklist_locked_on, formatDateTime(it)), mutedPaint) }
             y += 8
             val skipped = checklist.answers.values.count { it.status == AnswerStatus.SKIPPED }
-            val total = DeliveryChecklist.questionCount
+            val total = checklist.questionCount
             val handled = checklist.verifiedCount + checklist.problemCount + skipped
             text(string(R.string.checklist_report_counts, checklist.verifiedCount, checklist.problemCount, skipped, total - handled, total), strongPaint)
             y += 12
@@ -80,7 +80,7 @@ class ChecklistReportPdf(private val context: Context) : ChecklistReportWriter {
 
         /** The problems first, each with its section and comment, so the delivery centre sees them at once. */
         private fun problems(checklist: Checklist) {
-            val problems = DeliveryChecklist.sections.flatMap { section ->
+            val problems = checklist.sections.flatMap { section ->
                 section.questions.mapNotNull { q -> checklist.answers[q.id]?.takeIf { it.status == AnswerStatus.PROBLEM }?.let { section to (q to it) } }
             }
             if (problems.isEmpty()) return
@@ -106,7 +106,7 @@ class ChecklistReportPdf(private val context: Context) : ChecklistReportWriter {
         }
 
         fun body(checklist: Checklist) {
-            DeliveryChecklist.sections.forEach { section ->
+            checklist.sections.forEach { section ->
                 val verified = section.questions.count { checklist.answers[it.id]?.status == AnswerStatus.VERIFIED }
                 // A section title never ends a page on its own.
                 ensure(sectionPaint.textSize + bodyPaint.textSize * 3 + 24)

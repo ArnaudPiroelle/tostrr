@@ -20,6 +20,13 @@ class OrderMapperTest {
         assertNull(map("""{"referenceNumber":"RN1"}""", "{}").bookedOn)
     }
 
+    @Test fun `the model comes from Tesla's model code, else from the MT option`() {
+        assertEquals(VehicleModel.MODEL_Y, map("""{"referenceNumber":"RN1","modelCode":"MY"}""", "{}").model)
+        assertEquals(VehicleModel.MODEL_3, map("""{"referenceNumber":"RN1","mktOptions":"MT369,PPSW"}""", "{}").model)
+        assertEquals(VehicleModel.CYBERTRUCK, map("""{"referenceNumber":"RN1","modelCode":"ct"}""", "{}").model)
+        assertEquals(VehicleModel.UNKNOWN, map("""{"referenceNumber":"RN1"}""", "{}").model)
+    }
+
     @Test fun `a vin only found in the insurance task is ignored`() {
         val o = map("""{"referenceNumber":"RN1"}""", """{"insurance":{"vin":"OTHERCARVIN0000001"}}""")
         assertNull(o.vin)

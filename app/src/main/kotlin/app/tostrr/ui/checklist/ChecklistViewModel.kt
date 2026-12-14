@@ -8,18 +8,22 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.tostrr.domain.checklist.AnswerStatus
 import app.tostrr.domain.checklist.Checklist
+import app.tostrr.domain.checklist.ChecklistLevel
 import app.tostrr.domain.checklist.usecase.AnswerChecklistQuestionUseCase
 import app.tostrr.domain.checklist.usecase.CreateChecklistReportUseCase
 import app.tostrr.domain.checklist.usecase.CreateChecklistPhotoFileUseCase
 import app.tostrr.domain.checklist.usecase.DeleteChecklistPhotoUseCase
 import app.tostrr.domain.checklist.usecase.DeleteChecklistUseCase
+import app.tostrr.domain.checklist.usecase.ExtendChecklistUseCase
 import app.tostrr.domain.checklist.usecase.ImportChecklistPhotoUseCase
 import app.tostrr.domain.checklist.usecase.LockChecklistUseCase
 import app.tostrr.domain.checklist.usecase.MoveChecklistUseCase
+import app.tostrr.domain.checklist.usecase.ObserveChecklistModelUseCase
 import app.tostrr.domain.checklist.usecase.ObserveChecklistUseCase
 import app.tostrr.domain.checklist.usecase.ReopenChecklistUseCase
 import app.tostrr.domain.checklist.usecase.StartChecklistUseCase
 import app.tostrr.domain.checklist.usecase.UpdateChecklistAnswerUseCase
+import app.tostrr.domain.order.VehicleModel
 import app.tostrr.ui.architecture.BaseAction
 import app.tostrr.ui.architecture.BaseSideEffect
 import app.tostrr.ui.architecture.BaseState
@@ -43,7 +47,9 @@ class ChecklistViewModel(
     private val context: Context,
     private val handle: SavedStateHandle,
     observeChecklistUseCase: ObserveChecklistUseCase,
+    observeChecklistModelUseCase: ObserveChecklistModelUseCase,
     private val startChecklistUseCase: StartChecklistUseCase,
+    private val extendChecklistUseCase: ExtendChecklistUseCase,
     private val moveChecklistUseCase: MoveChecklistUseCase,
     private val reopenChecklistUseCase: ReopenChecklistUseCase,
     private val answerChecklistQuestionUseCase: AnswerChecklistQuestionUseCase,
@@ -59,9 +65,13 @@ class ChecklistViewModel(
     /** Kept in the saved state, so a question being changed survives the process being killed. */
     private val editingQuestionId = handle.getStateFlow<String?>(KEY_EDITING, null)
 
-    override val state: StateFlow<State> = combine(observeChecklistUseCase(orderReference), editingQuestionId) { checklist, editing ->
+    override val state: StateFlow<State> = combine(
+        observeChecklistUseCase(orderReference),
+        observeChecklistModelUseCase(orderReference),
+        editingQuestionId,
+    ) { checklist, model, editing ->
         val phase = when {
-            checklist == null -> Phase.NotStarted
+            checklist == null -> Phase.NotStarted(model)
             checklist.completed -> Phase.Completed(checklist)
             else -> Phase.InProgress(checklist)
         }
@@ -71,7 +81,8 @@ class ChecklistViewModel(
 
     override suspend fun onHandle(action: Action) {
         when (action) {
-            Action.OnStart -> startChecklistUseCase(orderReference)
+            is Action.OnStart -> startChecklistUseCase(orderReference, action.level)
+            is Action.OnExtend -> extendChecklistUseCase(orderReference, action.level)
             is Action.OnMoveTo -> moveChecklistUseCase(orderReference, action.cursor)
             is Action.OnReopen -> reopenChecklistUseCase(orderReference, action.cursor)
             is Action.OnAnswer -> with(action) {
@@ -119,7 +130,8 @@ class ChecklistViewModel(
 
     sealed interface Phase {
         data object Loading : Phase
-        data object NotStarted : Phase
+        /** Not started yet: the level is picked first, among those of the order's [model]. */
+        data class NotStarted(val model: VehicleModel) : Phase
         data class InProgress(val checklist: Checklist) : Phase
         data class Completed(val checklist: Checklist) : Phase
     }
@@ -147,7 +159,10 @@ class ChecklistViewModel(
     }
 
     sealed class Action : BaseAction {
-        data object OnStart : Action()
+        data class OnStart(val level: ChecklistLevel) : Action()
+
+        /** Takes the completed checklist on to [level], with only the questions it adds. */
+        data class OnExtend(val level: ChecklistLevel) : Action()
         data class OnMoveTo(val cursor: Int) : Action()
         data class OnReopen(val cursor: Int) : Action()
 

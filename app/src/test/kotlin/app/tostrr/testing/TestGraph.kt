@@ -15,9 +15,11 @@ import app.tostrr.domain.checklist.usecase.CreateChecklistPhotoFileUseCase
 import app.tostrr.domain.checklist.usecase.CreateChecklistReportUseCase
 import app.tostrr.domain.checklist.usecase.DeleteChecklistPhotoUseCase
 import app.tostrr.domain.checklist.usecase.DeleteChecklistUseCase
+import app.tostrr.domain.checklist.usecase.ExtendChecklistUseCase
 import app.tostrr.domain.checklist.usecase.ImportChecklistPhotoUseCase
 import app.tostrr.domain.checklist.usecase.LockChecklistUseCase
 import app.tostrr.domain.checklist.usecase.MoveChecklistUseCase
+import app.tostrr.domain.checklist.usecase.ObserveChecklistModelUseCase
 import app.tostrr.domain.checklist.usecase.ObserveChecklistUseCase
 import app.tostrr.domain.checklist.usecase.ReopenChecklistUseCase
 import app.tostrr.domain.checklist.usecase.StartChecklistUseCase
@@ -161,7 +163,9 @@ class TestGraph(
             context,
             handle,
             ObserveChecklistUseCase(checklists),
-            StartChecklistUseCase(checklists),
+            ObserveChecklistModelUseCase(orders),
+            StartChecklistUseCase(checklists, orders),
+            ExtendChecklistUseCase(checklists),
             MoveChecklistUseCase(checklists),
             ReopenChecklistUseCase(checklists),
             AnswerChecklistQuestionUseCase(checklists),

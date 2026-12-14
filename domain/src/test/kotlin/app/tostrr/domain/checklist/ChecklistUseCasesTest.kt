@@ -27,7 +27,8 @@ class ChecklistUseCasesTest {
         var stored: Checklist? = null
 
         override fun observe(ref: String): Flow<Checklist?> = flowOf(stored)
-        override suspend fun start(ref: String, now: Long) = Unit
+        override suspend fun start(ref: String, scope: ChecklistScope, now: Long) = Unit
+        override suspend fun extend(ref: String, level: ChecklistLevel) = Unit
         override suspend fun moveTo(ref: String, cursor: Int, now: Long) = Unit
         override suspend fun lock(ref: String, now: Long) = Unit
         override suspend fun reopen(ref: String, cursor: Int) = Unit

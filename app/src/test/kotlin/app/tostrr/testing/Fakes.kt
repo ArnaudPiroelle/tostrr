@@ -9,7 +9,8 @@ import app.tostrr.domain.checklist.Checklist
 import app.tostrr.domain.checklist.ChecklistAnswer
 import app.tostrr.domain.checklist.ChecklistReportWriter
 import app.tostrr.domain.checklist.ChecklistRepository
-import app.tostrr.domain.checklist.DeliveryChecklist
+import app.tostrr.domain.checklist.ChecklistLevel
+import app.tostrr.domain.checklist.ChecklistScope
 import app.tostrr.domain.deliverycenter.DeliveryCenter
 import app.tostrr.domain.deliverycenter.DeliveryCenterRepository
 import app.tostrr.domain.deliverycenter.DeliveryCenters
@@ -258,15 +259,21 @@ class FakeChecklistRepository(private val photoDir: File) : ChecklistRepository 
 
     override fun observe(ref: String): Flow<Checklist?> = checklists.map { it[ref] }
 
-    override suspend fun start(ref: String, now: Long) {
-        if (ref !in checklists.value) set(ref, Checklist(ref, now, null, 0, emptyMap()))
+    override suspend fun start(ref: String, scope: ChecklistScope, now: Long) {
+        if (ref !in checklists.value) set(ref, Checklist(ref, now, null, 0, emptyMap(), scope = scope))
+    }
+
+    override suspend fun extend(ref: String, level: ChecklistLevel) {
+        val checklist = checklists.value[ref]?.takeIf { it.completed && !it.locked } ?: return
+        val scope = checklist.scope?.takeIf { level > it.level } ?: return
+        set(ref, checklist.copy(scope = scope.copy(level = level), cursor = checklist.steps.size, completedAtEpochMs = null))
     }
 
     override suspend fun moveTo(ref: String, cursor: Int, now: Long) {
         val checklist = checklists.value[ref]?.takeUnless { it.completed } ?: return
         set(
             ref,
-            if (cursor > DeliveryChecklist.steps.lastIndex) checklist.copy(completedAtEpochMs = now)
+            if (cursor > checklist.steps.lastIndex) checklist.copy(completedAtEpochMs = now)
             else checklist.copy(cursor = cursor),
         )
     }

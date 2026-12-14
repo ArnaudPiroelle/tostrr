@@ -1,6 +1,7 @@
 package app.tostrr.testing
 
 import app.tostrr.domain.order.Order
+import app.tostrr.domain.order.VehicleModel
 import app.tostrr.domain.order.OrderStep
 import app.tostrr.domain.order.StepKind
 import kotlinx.serialization.json.JsonObject
@@ -9,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 fun order(
     reference: String = "RN100000001",
     modelName: String = "Model 3",
+    model: VehicleModel = VehicleModel.MODEL_3,
     deliveryCenter: String? = "Tesla Paris-Ouest",
     countryCode: String? = "FR",
     deliveryWindow: String? = "29 Novembre - 29 Décembre",
@@ -18,6 +20,7 @@ fun order(
     status = "BOOKED",
     vin = null,
     modelName = modelName,
+    model = model,
     optionCodes = emptyList(),
     imageUrl = null,
     steps = listOf(

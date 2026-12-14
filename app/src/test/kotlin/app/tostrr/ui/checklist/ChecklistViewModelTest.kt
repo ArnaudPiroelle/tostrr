@@ -7,12 +7,16 @@ import android.database.Cursor
 import android.content.ContentValues
 import android.content.ContentProvider
 import app.tostrr.domain.checklist.Checklist
+import app.tostrr.domain.checklist.ChecklistLevel
+import app.tostrr.domain.checklist.ChecklistScope
+import app.tostrr.domain.order.VehicleModel
 import app.tostrr.testing.MainDispatcherRule
 import app.tostrr.testing.TestGraph
 import app.tostrr.testing.order
 import app.tostrr.testing.sideEffects
 import app.tostrr.testing.watch
 import app.tostrr.ui.checklist.ChecklistViewModel.Action
+import app.tostrr.ui.checklist.ChecklistViewModel.Phase
 import app.tostrr.ui.checklist.ChecklistViewModel.SideEffect
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -31,6 +35,17 @@ class ChecklistViewModelTest {
 
     private val graph = TestGraph()
     private fun viewModel() = graph.checklistViewModel("RN1", RuntimeEnvironment.getApplication())
+
+    @Test fun `a checklist is started at the level picked, with the questions of the order's model`() = runTest {
+        graph.orders.orders.value = listOf(order("RN1", model = VehicleModel.MODEL_Y))
+        val viewModel = viewModel()
+        watch(viewModel)
+        assertEquals(Phase.NotStarted(VehicleModel.MODEL_Y), viewModel.state.value.phase)
+
+        viewModel.handle(Action.OnStart(ChecklistLevel.COMPLETE))
+
+        assertEquals(ChecklistScope(VehicleModel.MODEL_Y, ChecklistLevel.COMPLETE), graph.checklists.checklists.value.getValue("RN1").scope)
+    }
 
     @Test fun `no report until the checklist is locked`() = runTest {
         graph.checklists.checklists.value = mapOf("RN1" to Checklist("RN1", 0L, 1L, 0, emptyMap()))

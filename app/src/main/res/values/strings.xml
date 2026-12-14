@@ -314,6 +314,18 @@
     <string name="checklist_report_page">Tostrr · page %1$d</string>
     <string name="checklist_delete_title">Delete the checklist?</string>
     <string name="checklist_delete_text">All the answers, comments and photos of this checklist will be erased.</string>
+    <string name="checklist_choose_level">Pick how far to go. Once it\'s done, you can carry on with the next level.</string>
+    <string name="checklist_level_quick">Quick check</string>
+    <string name="checklist_level_complete">Full check</string>
+    <string name="checklist_level_thorough">Thorough check</string>
+    <string name="checklist_level_quick_blurb">What must be reported within 24 hours of the delivery.</string>
+    <string name="checklist_level_complete_blurb">Adds the controls and fittings: some faults there can wait for the warranty.</string>
+    <string name="checklist_level_thorough_blurb">Every panel, wheel and feature, one by one.</string>
+    <string name="checklist_level_meta">About %1$d min · %2$d questions</string>
+    <string name="checklist_level_selected">Selected</string>
+    <string name="checklist_extend_tag">Go further</string>
+    <string name="checklist_extend_meta">+%1$d questions · about %2$d more min</string>
+    <string name="checklist_extend_button">Carry on with this level</string>
     <string name="checklist_delete_confirm">Delete</string>
 
     <!-- Settings -->

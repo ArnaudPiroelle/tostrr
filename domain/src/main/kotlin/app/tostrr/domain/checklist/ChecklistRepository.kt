@@ -8,8 +8,14 @@ import java.io.InputStream
 interface ChecklistRepository {
     fun observe(ref: String): Flow<Checklist?>
 
-    /** Creates the checklist on its first screen; a checklist already started is left as it is. */
-    suspend fun start(ref: String, now: Long = System.currentTimeMillis())
+    /** Creates the checklist of [scope] on its first screen; a checklist already started is left as it is. */
+    suspend fun start(ref: String, scope: ChecklistScope, now: Long = System.currentTimeMillis())
+
+    /**
+     * Takes a completed checklist on to [level], on the first screen it adds. Ignored once locked, for a checklist
+     * started before the levels, or when it already reaches [level].
+     */
+    suspend fun extend(ref: String, level: ChecklistLevel)
 
     /** Moves to [cursor]; moving past the last step completes the checklist, which can't move after that. */
     suspend fun moveTo(ref: String, cursor: Int, now: Long = System.currentTimeMillis())

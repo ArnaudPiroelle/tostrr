@@ -27,6 +27,8 @@ data class Order(
     val status: String,
     val vin: String?,
     val modelName: String,
+    /** The model as the app tells them apart, e.g. to pick the checklist's questions; [modelName] is for display. */
+    val model: VehicleModel = VehicleModel.UNKNOWN,
     val optionCodes: List<String>,
     val imageUrl: String?,
     val steps: List<OrderStep>,

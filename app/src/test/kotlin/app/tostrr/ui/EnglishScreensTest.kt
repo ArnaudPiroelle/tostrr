@@ -11,6 +11,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import app.tostrr.domain.auth.TeslaAccount
 import app.tostrr.domain.checklist.Checklist
+import app.tostrr.domain.checklist.ChecklistLevel
+import app.tostrr.domain.checklist.ChecklistScope
+import app.tostrr.domain.order.VehicleModel
 import app.tostrr.domain.error.ApiException
 import app.tostrr.domain.update.AppUpdate
 import app.tostrr.testing.TestGraph
@@ -68,8 +71,20 @@ class EnglishScreensTest {
         compose.onNodeWithText("Tesla API error (HTTP 503).").assertIsDisplayed()
     }
 
+    @Test fun `checklist levels`() {
+        compose.setContent {
+            TostrrTheme {
+                ChecklistScreen("RN1", onClose = {}, viewModel = graph.checklistViewModel("RN1", RuntimeEnvironment.getApplication()))
+            }
+        }
+
+        compose.onNodeWithText("Quick check").assertIsDisplayed()
+        compose.onNodeWithText("Thorough check").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun `checklist questions`() {
-        graph.checklists.checklists.value = mapOf("RN1" to Checklist("RN1", 0L, null, 1, emptyMap()))
+        val scope = ChecklistScope(VehicleModel.MODEL_3, ChecklistLevel.QUICK)
+        graph.checklists.checklists.value = mapOf("RN1" to Checklist("RN1", 0L, null, 1, emptyMap(), scope = scope))
         compose.setContent {
             TostrrTheme {
                 ChecklistScreen("RN1", onClose = {}, viewModel = graph.checklistViewModel("RN1", RuntimeEnvironment.getApplication()))
@@ -77,7 +92,8 @@ class EnglishScreensTest {
         }
 
         // The section, as the tag above the question.
-        compose.onNodeWithText("EXTERIOR").assertExists()
-        compose.onNodeWithText("Does the VIN on the windscreen match the registration certificate?").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("GENERAL CHECKS").assertExists()
+        compose.onNodeWithText("VIN").assertIsDisplayed()
+        compose.onNodeWithText("The VIN visible at the bottom of the windscreen, driver's side, must be the same as on the registration certificate.").performScrollTo().assertIsDisplayed()
     }
 }
