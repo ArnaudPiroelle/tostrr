@@ -21,6 +21,12 @@ data class ChecklistEntity(
     val completedAtEpochMs: Long?,
     val cursor: Int,
     val lockedAtEpochMs: Long? = null,
+    /** [app.tostrr.domain.order.VehicleModel] name; this and the levels are null for a checklist from before version 3. */
+    val model: String? = null,
+    /** [app.tostrr.domain.checklist.ChecklistLevel] name of the level chosen at the start. */
+    val startLevel: String? = null,
+    /** [app.tostrr.domain.checklist.ChecklistLevel] name of the level reached. */
+    val level: String? = null,
 )
 
 @Entity(
@@ -82,13 +88,13 @@ interface ChecklistDao {
     }
 }
 
-@Database(entities = [ChecklistEntity::class, ChecklistAnswerEntity::class], version = 2, exportSchema = false)
+@Database(entities = [ChecklistEntity::class, ChecklistAnswerEntity::class], version = 3, exportSchema = false)
 abstract class TostrrDatabase : RoomDatabase() {
     abstract fun checklistDao(): ChecklistDao
 
     companion object {
         fun create(context: Context): TostrrDatabase =
-            Room.databaseBuilder(context, TostrrDatabase::class.java, "tostrr.db").addMigrations(MIGRATION_1_2).build()
+            Room.databaseBuilder(context, TostrrDatabase::class.java, "tostrr.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
         /**
          * Version 2: a checklist can be locked, and an answer has several photos. SQLite can't change a column, so the
@@ -109,6 +115,18 @@ abstract class TostrrDatabase : RoomDatabase() {
                 )
                 db.execSQL("DROP TABLE `checklist_answer`")
                 db.execSQL("ALTER TABLE `checklist_answer_new` RENAME TO `checklist_answer`")
+            }
+        }
+
+        /**
+         * Version 3: a checklist asks the questions of a model, up to a level. Those started before keep none of them,
+         * and their earlier questions.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `checklist` ADD COLUMN `model` TEXT")
+                db.execSQL("ALTER TABLE `checklist` ADD COLUMN `startLevel` TEXT")
+                db.execSQL("ALTER TABLE `checklist` ADD COLUMN `level` TEXT")
             }
         }
     }

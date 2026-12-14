@@ -4,8 +4,11 @@ import android.content.Context
 import app.tostrr.domain.checklist.AnswerStatus
 import app.tostrr.domain.checklist.Checklist
 import app.tostrr.domain.checklist.ChecklistAnswer
+import app.tostrr.domain.checklist.ChecklistLevel
 import app.tostrr.domain.checklist.ChecklistRepository
+import app.tostrr.domain.checklist.ChecklistScope
 import app.tostrr.domain.checklist.DeliveryChecklist
+import app.tostrr.domain.order.VehicleModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -30,13 +33,33 @@ class ChecklistRepositoryImpl(private val dao: ChecklistDao, context: Context) :
                     cursor = it.cursor,
                     answers = answers.associate { a -> a.questionId to a.toDomain() },
                     lockedAtEpochMs = it.lockedAtEpochMs,
+                    scope = it.scope(),
                 )
             }
         }
 
     /** Creates the checklist on its first screen; a checklist already started is left as it is. */
-    override suspend fun start(ref: String, now: Long) {
-        if (dao.checklist(ref) == null) dao.upsert(ChecklistEntity(ref, now, completedAtEpochMs = null, cursor = 0))
+    override suspend fun start(ref: String, scope: ChecklistScope, now: Long) {
+        if (dao.checklist(ref) != null) return
+        dao.upsert(
+            ChecklistEntity(
+                ref,
+                now,
+                completedAtEpochMs = null,
+                cursor = 0,
+                model = scope.model.name,
+                startLevel = scope.startLevel.name,
+                level = scope.level.name,
+            ),
+        )
+    }
+
+    /** Takes a completed checklist on to [level], on the first screen that level adds. */
+    override suspend fun extend(ref: String, level: ChecklistLevel) {
+        val current = dao.checklist(ref) ?: return
+        val scope = current.scope() ?: return
+        if (current.completedAtEpochMs == null || current.lockedAtEpochMs != null || level <= scope.level) return
+        dao.upsert(current.copy(level = level.name, cursor = DeliveryChecklist.steps(scope).size, completedAtEpochMs = null))
     }
 
     /** Moves to [cursor]; moving past the last step completes the checklist, which can't move after that. */
@@ -56,7 +79,7 @@ class ChecklistRepositoryImpl(private val dao: ChecklistDao, context: Context) :
     /** Reopens a completed checklist at [cursor], its answers kept, so they can be changed. Ignored once locked. */
     override suspend fun reopen(ref: String, cursor: Int) {
         val current = dao.checklist(ref)?.takeIf { it.lockedAtEpochMs == null } ?: return
-        dao.upsert(current.copy(cursor = cursor.coerceIn(0, DeliveryChecklist.steps.lastIndex), completedAtEpochMs = null))
+        dao.upsert(current.copy(cursor = cursor.coerceIn(0, DeliveryChecklist.steps(current.scope()).lastIndex), completedAtEpochMs = null))
     }
 
     /** Replaces one answer of a finished checklist, which stays finished. Ignored when not finished, or locked. */
@@ -115,7 +138,7 @@ class ChecklistRepositoryImpl(private val dao: ChecklistDao, context: Context) :
     }
 
     private fun ChecklistEntity.movedTo(cursor: Int, now: Long): ChecklistEntity {
-        val last = DeliveryChecklist.steps.size
+        val last = DeliveryChecklist.steps(scope()).size
         val clamped = cursor.coerceIn(0, last)
         return copy(cursor = clamped, completedAtEpochMs = if (clamped == last) now else null)
     }
@@ -124,6 +147,14 @@ class ChecklistRepositoryImpl(private val dao: ChecklistDao, context: Context) :
         /** Far above a phone's photo, far below what would fill the app's storage. */
         const val MAX_PHOTO_BYTES = 50L * 1024 * 1024
     }
+}
+
+/** Null for a checklist from before the levels, or one whose values this version doesn't know. */
+private fun ChecklistEntity.scope(): ChecklistScope? {
+    val model = model?.let { name -> VehicleModel.entries.firstOrNull { it.name == name } } ?: return null
+    val start = startLevel?.let { name -> ChecklistLevel.entries.firstOrNull { it.name == name } } ?: return null
+    val reached = level?.let { name -> ChecklistLevel.entries.firstOrNull { it.name == name } } ?: return null
+    return ChecklistScope(model, start, reached)
 }
 
 private fun ChecklistAnswerEntity.toDomain() = ChecklistAnswer(

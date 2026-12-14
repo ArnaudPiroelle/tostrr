@@ -40,6 +40,7 @@ import androidx.compose.ui.window.Dialog
 import app.tostrr.R
 import app.tostrr.domain.checklist.AnswerStatus
 import app.tostrr.domain.checklist.Checklist
+import app.tostrr.domain.checklist.ChecklistLevel
 import app.tostrr.domain.checklist.DeliveryChecklist
 import app.tostrr.ui.common.formatDateTime
 import app.tostrr.ui.theme.TostrrColors
@@ -50,6 +51,7 @@ import java.io.File
 internal fun ColumnScope.Recap(
     checklist: Checklist,
     onEdit: () -> Unit,
+    onExtend: (ChecklistLevel) -> Unit,
     onEditQuestion: (questionId: String) -> Unit,
     onLock: () -> Unit,
     onOpenReport: () -> Unit,
@@ -62,6 +64,12 @@ internal fun ColumnScope.Recap(
     val skipped = checklist.answers.values.count { it.status == AnswerStatus.SKIPPED }
 
     Header(tag = stringResource(R.string.checklist_recap_tag), title = stringResource(R.string.checklist_recap_title))
+    val scope = checklist.scope
+    val next = checklist.nextLevel
+    // Offered first, while the walk round the car is fresh; a locked checklist can't go further.
+    if (scope != null && next != null && !checklist.locked) {
+        ExtendCard(scope.level, next, DeliveryChecklist.addedQuestionCount(scope.model, next), onExtend = { onExtend(next) })
+    }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = accent.copy(alpha = 0.08f),
@@ -72,7 +80,7 @@ internal fun ColumnScope.Recap(
             Text(stringResource(R.string.checklist_recap_check), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = accent, letterSpacing = 1.sp)
             Text(stringResource(R.string.checklist_percent, checklist.verifiedPercent), fontSize = 56.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold, color = accent)
             Text(
-                stringResource(R.string.checklist_progress, checklist.verifiedCount, DeliveryChecklist.questionCount),
+                stringResource(R.string.checklist_progress, checklist.verifiedCount, checklist.questionCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TostrrColors.Muted,
             )
@@ -86,6 +94,7 @@ internal fun ColumnScope.Recap(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(stringResource(R.string.checklist_recap_done), style = MaterialTheme.typography.titleMedium)
+                scope?.let { Text(stringResource(it.level.titleRes), style = MaterialTheme.typography.bodyMedium, color = TostrrColors.Muted) }
                 checklist.completedAtEpochMs?.let {
                     Text(formatDateTime(it), style = MaterialTheme.typography.bodyMedium, color = TostrrColors.Muted)
                 }
@@ -117,7 +126,7 @@ internal fun ColumnScope.Recap(
             }
         }
     }
-    DeliveryChecklist.sections.forEach { section ->
+    checklist.sections.forEach { section ->
         val verified = section.questions.count { checklist.answers[it.id]?.status == AnswerStatus.VERIFIED }
         Card {
             Row(verticalAlignment = Alignment.CenterVertically) {

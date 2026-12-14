@@ -7,7 +7,10 @@ import java.io.InputStream
 import androidx.room.Room
 import app.tostrr.domain.checklist.AnswerStatus
 import app.tostrr.domain.checklist.ChecklistAnswer
+import app.tostrr.domain.checklist.ChecklistLevel
+import app.tostrr.domain.checklist.ChecklistScope
 import app.tostrr.domain.checklist.DeliveryChecklist
+import app.tostrr.domain.order.VehicleModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -27,7 +30,7 @@ class ChecklistRepositoryImplTest {
     private val database = Room.inMemoryDatabaseBuilder(context, TostrrDatabase::class.java).allowMainThreadQueries().build()
     private val repository = ChecklistRepositoryImpl(database.checklistDao(), context)
     private val photoRoot = File(context.filesDir, "checklist_photos")
-    private val lastStep = DeliveryChecklist.steps.size
+    private val lastStep = DeliveryChecklist.steps(SCOPE).size
 
     @After fun tearDown() = database.close()
 
@@ -38,7 +41,7 @@ class ChecklistRepositoryImplTest {
 
     @Test fun `there is no checklist until it is started`() = runTest {
         assertNull(checklist())
-        repository.start(REF, now = 5L)
+        repository.start(REF, SCOPE, now = 5L)
         val started = checklist()!!
         assertEquals(0, started.cursor)
         assertEquals(5L, started.startedAtEpochMs)
@@ -46,15 +49,15 @@ class ChecklistRepositoryImplTest {
     }
 
     @Test fun `starting again leaves the checklist as it is`() = runTest {
-        repository.start(REF, now = 5L)
+        repository.start(REF, SCOPE, now = 5L)
         repository.moveTo(REF, 3, now = 6L)
-        repository.start(REF, now = 7L)
+        repository.start(REF, SCOPE, now = 7L)
         assertEquals(3, checklist()!!.cursor)
         assertEquals(5L, checklist()!!.startedAtEpochMs)
     }
 
     @Test fun `an answer is recorded and moves the checklist on`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.answer(REF, answer("exterior-01"), nextCursor = 2)
         val after = checklist()!!
         assertEquals(2, after.cursor)
@@ -62,7 +65,7 @@ class ChecklistRepositoryImplTest {
     }
 
     @Test fun `answering again replaces the answer`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.answer(REF, answer("exterior-01"), nextCursor = 2)
         repository.answer(REF, answer("exterior-01", AnswerStatus.SKIPPED), nextCursor = 2)
         assertEquals(AnswerStatus.SKIPPED, checklist()!!.answers.getValue("exterior-01").status)
@@ -70,7 +73,7 @@ class ChecklistRepositoryImplTest {
     }
 
     @Test fun `moving past the last step completes the checklist, which then stays put`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.moveTo(REF, lastStep + 10, now = 99L)
         val done = checklist()!!
         assertEquals(lastStep, done.cursor)
@@ -82,7 +85,7 @@ class ChecklistRepositoryImplTest {
     }
 
     @Test fun `the last answer completes the checklist at its time`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.answer(REF, answer("accessories-09", at = 42L), nextCursor = lastStep)
         assertEquals(42L, checklist()!!.completedAtEpochMs)
     }
@@ -95,17 +98,17 @@ class ChecklistRepositoryImplTest {
     }
 
     @Test fun `reopening keeps the answers and clamps the cursor`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.answer(REF, answer("exterior-01"), nextCursor = lastStep)
         repository.reopen(REF, lastStep + 5)
         val reopened = checklist()!!
         assertFalse(reopened.completed)
-        assertEquals(DeliveryChecklist.steps.lastIndex, reopened.cursor)
+        assertEquals(DeliveryChecklist.steps(SCOPE).lastIndex, reopened.cursor)
         assertEquals(setOf("exterior-01"), reopened.answers.keys)
     }
 
     @Test fun `an answer can only be updated once the checklist is finished, which it stays`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.updateAnswer(REF, answer("exterior-01"))
         assertTrue(checklist()!!.answers.isEmpty())
 
@@ -117,7 +120,7 @@ class ChecklistRepositoryImplTest {
     }
 
     @Test fun `a problem is kept as such, with its comment`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.answer(REF, answer("exterior-04", AnswerStatus.PROBLEM), nextCursor = 5)
         val saved = checklist()!!.answers.getValue("exterior-04")
         assertEquals(AnswerStatus.PROBLEM, saved.status)
@@ -126,13 +129,13 @@ class ChecklistRepositoryImplTest {
     }
 
     @Test fun `an answer keeps its photos in their order`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.answer(REF, answer("exterior-01", photos = listOf("/p/b.jpg", "/p/a.jpg", "/p/c.jpg")), nextCursor = 2)
         assertEquals(listOf("/p/b.jpg", "/p/a.jpg", "/p/c.jpg"), checklist()!!.answers.getValue("exterior-01").photoPaths)
     }
 
     @Test fun `only a completed checklist can be locked, once`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.lock(REF, now = 20L)
         assertFalse(checklist()!!.locked)
         repository.moveTo(REF, lastStep, now = 30L)
@@ -142,7 +145,7 @@ class ChecklistRepositoryImplTest {
     }
 
     @Test fun `a locked checklist can't be reopened nor its answers changed, only deleted`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         repository.answer(REF, answer("exterior-01"), nextCursor = 2)
         repository.moveTo(REF, lastStep, now = 30L)
         repository.lock(REF, now = 40L)
@@ -160,15 +163,15 @@ class ChecklistRepositoryImplTest {
     }
 
     @Test fun `checklists of different orders are kept apart`() = runTest {
-        repository.start(REF)
-        repository.start("RN2")
+        repository.start(REF, SCOPE)
+        repository.start("RN2", SCOPE)
         repository.answer("RN2", answer("exterior-01"), nextCursor = 2)
         assertTrue(checklist()!!.answers.isEmpty())
         assertEquals(1, checklist("RN2")!!.answers.size)
     }
 
     @Test fun `deleting removes the checklist, its answers and its photos`() = runTest {
-        repository.start(REF)
+        repository.start(REF, SCOPE)
         val photo = repository.importPhoto(REF, "exterior-01", "jpeg".byteInputStream())
         repository.answer(REF, answer("exterior-01", photos = listOf(photo)), nextCursor = 2)
         repository.delete(REF)
@@ -206,7 +209,46 @@ class ChecklistRepositoryImplTest {
         assertFalse(File(photo).exists())
     }
 
+    @Test fun `a checklist keeps the model and level it was started with`() = runTest {
+        repository.start(REF, SCOPE)
+        assertEquals(SCOPE, checklist()!!.scope)
+    }
+
+    @Test fun `a completed checklist goes on to the next level on the first screen it adds`() = runTest {
+        repository.start(REF, SCOPE)
+        repository.answer(REF, answer("front-01"), nextCursor = lastStep)
+        assertTrue(checklist()!!.completed)
+
+        repository.extend(REF, ChecklistLevel.COMPLETE)
+        val extended = checklist()!!
+        assertFalse(extended.completed)
+        assertEquals(lastStep, extended.cursor)
+        assertEquals(ChecklistLevel.COMPLETE, extended.scope!!.level)
+        assertEquals(ChecklistLevel.QUICK, extended.scope!!.startLevel)
+        assertEquals(setOf("front-01"), extended.answers.keys)
+
+        // Its last screen now completes it again.
+        repository.moveTo(REF, extended.steps.size, now = 9L)
+        assertEquals(9L, checklist()!!.completedAtEpochMs)
+    }
+
+    @Test fun `a checklist doesn't go on while in progress, once locked, or to a level it reached`() = runTest {
+        repository.start(REF, SCOPE)
+        repository.extend(REF, ChecklistLevel.COMPLETE)
+        assertEquals(ChecklistLevel.QUICK, checklist()!!.scope!!.level)
+
+        repository.moveTo(REF, lastStep)
+        repository.extend(REF, ChecklistLevel.QUICK)
+        assertTrue(checklist()!!.completed)
+
+        repository.lock(REF)
+        repository.extend(REF, ChecklistLevel.THOROUGH)
+        assertEquals(ChecklistLevel.QUICK, checklist()!!.scope!!.level)
+        assertTrue(checklist()!!.completed)
+    }
+
     private companion object {
         const val REF = "RN1"
+        val SCOPE = ChecklistScope(VehicleModel.MODEL_Y, ChecklistLevel.QUICK)
     }
 }

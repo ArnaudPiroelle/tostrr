@@ -82,6 +82,7 @@ object OrderMapper {
             status = order.str("orderStatus").orEmpty(),
             vin = vin,
             modelName = modelName(modelCode),
+            model = vehicleModel(modelCode),
             optionCodes = optionCodes,
             imageUrl = imageUrl(modelCode, optionCodes),
             steps = steps,
@@ -208,6 +209,15 @@ object OrderMapper {
                 else -> null
             }
         }
+
+    private fun vehicleModel(code: String?): VehicleModel = when (code) {
+        "m3" -> VehicleModel.MODEL_3
+        "my" -> VehicleModel.MODEL_Y
+        "ms" -> VehicleModel.MODEL_S
+        "mx" -> VehicleModel.MODEL_X
+        "ct" -> VehicleModel.CYBERTRUCK
+        else -> VehicleModel.UNKNOWN
+    }
 
     private fun modelName(code: String?): String = when (code) {
         "m3" -> "Model 3"

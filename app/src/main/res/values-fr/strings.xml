@@ -315,6 +315,18 @@
     <string name="checklist_report_page">Tostrr · page %1$d</string>
     <string name="checklist_delete_title">Supprimer la checklist ?</string>
     <string name="checklist_delete_text">Toutes les réponses, commentaires et photos de cette checklist seront effacés.</string>
+    <string name="checklist_choose_level">Choisissez jusqu\'où aller. Une fois terminé, vous pourrez continuer avec le parcours suivant.</string>
+    <string name="checklist_level_quick">Parcours rapide</string>
+    <string name="checklist_level_complete">Parcours complet</string>
+    <string name="checklist_level_thorough">Parcours rigoureux</string>
+    <string name="checklist_level_quick_blurb">L\'essentiel à signaler dans les 24 heures après la livraison.</string>
+    <string name="checklist_level_complete_blurb">Ajoute les commandes et les équipements : certains défauts peuvent attendre la garantie.</string>
+    <string name="checklist_level_thorough_blurb">Chaque panneau, chaque roue et chaque équipement, un par un.</string>
+    <string name="checklist_level_meta">Environ %1$d min · %2$d questions</string>
+    <string name="checklist_level_selected">Sélectionné</string>
+    <string name="checklist_extend_tag">Aller plus loin</string>
+    <string name="checklist_extend_meta">+%1$d questions · environ %2$d min de plus</string>
+    <string name="checklist_extend_button">Continuer avec ce parcours</string>
     <string name="checklist_delete_confirm">Supprimer</string>
 
     <!-- Settings -->

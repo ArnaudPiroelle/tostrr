@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import app.tostrr.R
 import app.tostrr.domain.checklist.Checklist
 import app.tostrr.domain.checklist.ChecklistStep
-import app.tostrr.domain.checklist.DeliveryChecklist
 import app.tostrr.ui.architecture.OnSideEffect
 import app.tostrr.ui.architecture.watchAsState
 import app.tostrr.ui.checklist.ChecklistViewModel.Action
@@ -98,14 +97,15 @@ fun ChecklistScreen(
         ) {
             when (val s = state.phase) {
                 Phase.Loading -> Unit
-                Phase.NotStarted -> Overview(onStart = { viewModel.handle(Action.OnStart) }, onCancel = onClose)
+                is Phase.NotStarted -> Overview(s.model, onStart = { viewModel.handle(Action.OnStart(it)) }, onCancel = onClose)
                 is Phase.InProgress -> {
-                    val cursor = s.checklist.cursor
-                    when (val step = DeliveryChecklist.steps[cursor]) {
+                    val checklist = s.checklist
+                    val cursor = checklist.cursor
+                    when (val step = checklist.steps[cursor]) {
                         is ChecklistStep.SectionIntro -> SectionIntro(
                             section = step.section,
                             onStart = { viewModel.handle(Action.OnMoveTo(cursor + 1)) },
-                            onOpenQuestion = { viewModel.handle(Action.OnMoveTo(DeliveryChecklist.stepIndexOf(it))) },
+                            onOpenQuestion = { viewModel.handle(Action.OnMoveTo(checklist.stepIndexOf(it))) },
                             onBack = if (cursor > 0) ({ viewModel.handle(Action.OnMoveTo(cursor - 1)) }) else null,
                         )
                         is ChecklistStep.Question -> QuestionStep(
@@ -121,7 +121,7 @@ fun ChecklistScreen(
                 }
                 is Phase.Completed -> {
                     val editing = editingQuestionId?.let { id ->
-                        DeliveryChecklist.steps.getOrNull(DeliveryChecklist.stepIndexOf(id)) as? ChecklistStep.Question
+                        s.checklist.steps.getOrNull(s.checklist.stepIndexOf(id)) as? ChecklistStep.Question
                     }
                     if (editing != null) {
                         // Changing one answer of a finished checklist: saving or cancelling goes back to the recap.
@@ -140,6 +140,7 @@ fun ChecklistScreen(
                         Recap(
                             s.checklist,
                             onEdit = { viewModel.handle(Action.OnReopen(0)) },
+                            onExtend = { viewModel.handle(Action.OnExtend(it)) },
                             onEditQuestion = { viewModel.handle(Action.OnEditQuestion(it)) },
                             onLock = { confirmLock = true },
                             onOpenReport = { viewModel.handle(Action.OnOpenReport) },

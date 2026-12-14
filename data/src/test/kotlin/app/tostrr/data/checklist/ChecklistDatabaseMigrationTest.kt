@@ -3,10 +3,12 @@ package app.tostrr.data.checklist
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import app.tostrr.domain.checklist.AnswerStatus
+import app.tostrr.domain.checklist.DeliveryChecklist
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,7 +42,7 @@ class ChecklistDatabaseMigrationTest {
     @Test fun `version 1 answers keep their photo, as the first of a list, and checklists start unlocked`() = runTest {
         createVersion1("migration.db")
         val database = Room.databaseBuilder(context, TostrrDatabase::class.java, "migration.db")
-            .addMigrations(TostrrDatabase.MIGRATION_1_2).allowMainThreadQueries().build()
+            .addMigrations(TostrrDatabase.MIGRATION_1_2, TostrrDatabase.MIGRATION_2_3).allowMainThreadQueries().build()
         try {
             val checklist = ChecklistRepositoryImpl(database.checklistDao(), context).observe("RN1").first()!!
             assertFalse(checklist.locked)
@@ -50,6 +52,10 @@ class ChecklistDatabaseMigrationTest {
             assertEquals("rayure", withPhoto.comment)
             assertEquals(AnswerStatus.VERIFIED, withPhoto.status)
             assertEquals(emptyList<String>(), checklist.answers.getValue("exterior-02").photoPaths)
+            // Started before the levels: no model or level, and the questions it was started with.
+            assertNull(checklist.scope)
+            assertEquals(DeliveryChecklist.legacySections, checklist.sections)
+            assertEquals(81, checklist.questionCount)
         } finally {
             database.close()
         }

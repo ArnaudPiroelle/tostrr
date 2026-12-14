@@ -25,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.tostrr.R
 import app.tostrr.domain.checklist.Checklist
-import app.tostrr.domain.checklist.DeliveryChecklist
 import app.tostrr.ui.theme.TostrrColors
 
 /**
@@ -41,7 +40,7 @@ internal fun ChecklistCard(deliveryDay: Boolean, checklist: Checklist?, onOpen: 
             stringResource(R.string.detail_checklist_completed, checklist.verifiedPercent),
             checklist.problemCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.detail_checklist_problems, it, it) },
         ).joinToString(" ") to stringResource(R.string.detail_checklist_recap)
-        else -> stringResource(R.string.detail_checklist_in_progress, answered, DeliveryChecklist.questionCount) to stringResource(R.string.detail_checklist_resume)
+        else -> stringResource(R.string.detail_checklist_in_progress, answered, checklist.questionCount) to stringResource(R.string.detail_checklist_resume)
     }
     Surface(
         shape = RoundedCornerShape(16.dp),
